@@ -24,6 +24,8 @@ private slots:
     void onErrorOccurred(QAbstractSocket::SocketError error);
 
     void setStatusText(QString status);
+    void challengeClick(User user);
+    void notifyChallengeRequest(User user);
     void updateListWidget(User user);
     void shipPlaced();
 
@@ -36,6 +38,10 @@ private slots:
     void handleGetUsers(const Response& response, QByteArray& bytes);
     void handleOnline(const Response& response, QByteArray& bytes);
     void handleOffline(const Response& response, QByteArray& bytes);
+    void handleChallenge(const Response& response, QByteArray& bytes);
+    void handleAccept(const Response& response, QByteArray& bytes);
+    void handleDecline(const Response& response, QByteArray& bytes);
+    void handleQuickMatch(const Response& response, QByteArray& bytes);
 
 private:
     Ui::MainWindow* ui;
@@ -46,6 +52,7 @@ private:
     User current;
 
     GameManager* gameManager;
+    bool quickmatch;
 };
 
 #endif // !MAINWINDOW_H

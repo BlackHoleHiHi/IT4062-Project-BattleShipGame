@@ -3,7 +3,6 @@
 
 ItemUser::ItemUser(QWidget* parent) : QWidget(parent), ui(new Ui::ItemUser) {
     ui->setupUi(this);
-    ui->btnChallenge->hide();
 
     connect(ui->btnChallenge, &QPushButton::clicked, this, [this]() {
         emit onChallengeClick(this->user);

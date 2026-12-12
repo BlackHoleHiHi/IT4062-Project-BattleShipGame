@@ -214,6 +214,78 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
 
     });
 
+    connect(ui->btnQuickMatch, &QPushButton::clicked, this, [this]() {
+
+        if(socket) {
+
+            if(socket->isOpen()) {
+
+                Request request;
+
+                request.type = REQUEST_QUICK_MATCH;
+
+                request.user = current;
+
+                socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+                qDebug() << "REQUEST_QUICK_MATCH sent";
+
+                quickmatch = true;
+
+                QMessageBox msg;
+
+                msg.setText("Watting to find match ...");
+
+                QTimer time;
+
+                int cnt = 0;
+
+                QObject::connect(&time, &QTimer::timeout, [this, &msg, &cnt]() {
+
+                    if(quickmatch) {
+
+                        msg.setText(QString("Wating in %1 seconds ...").arg(cnt++));
+
+                    }else {
+
+                        msg.close();
+
+                    }
+
+                });
+
+                time.start(1000);
+
+                int result = msg.exec();
+
+                if(result == QMessageBox::Ok || result == QMessageBox::Cancel) {
+
+                    request.type = REQUEST_CANCEL;
+
+                    socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+                    qDebug() << "REQUEST_CANCEL sent";
+
+                }
+
+            }else {
+
+                 QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+                MainWindow::close();
+
+            }
+
+        } else {
+
+            QMessageBox::critical(this, "Battleship", "Not connected");
+
+            MainWindow::close();
+
+        }
+
+    });
+
     gameManager = new GameManager();
 
     gameManager->myScene = new QGraphicsScene(this);
@@ -366,6 +438,98 @@ void MainWindow::setStatusText(QString status) {
 
 
 
+void MainWindow::challengeClick(User user) {
+
+    qDebug() << "onChallengeClick():" << user.username << user.elo;
+
+    if(socket) {
+
+        if(socket->isOpen()) {
+
+            Request request;
+
+            request.type = REQUEST_CHALLENGE;
+
+            request.user = current;
+
+            request.user2 = user;
+
+            socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+            qDebug() << "REQUEST_CHALLENGE sent";
+
+        } else {
+
+            QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+            MainWindow::close();
+
+        }
+
+    } else {
+
+        QMessageBox::critical(this, "Battleship", "Not connected");
+
+        MainWindow::close();
+
+    }
+
+}
+
+
+
+void MainWindow::notifyChallengeRequest(User user) {
+
+    QMessageBox::StandardButton reply;
+
+    reply = QMessageBox::question(this, "Battleship", QString(user.username) + " sent you a challenge!\nDo you like to accept it?", QMessageBox::Yes | QMessageBox::No);
+
+    if (reply == QMessageBox::No) {
+
+        qDebug() << "notifyChallengeRequest():" << "No";
+
+    } else {
+
+        qDebug() << "notifyChallengeRequest():" << "Yes";
+
+    }
+
+    if(socket) {
+
+        if(socket->isOpen()) {
+
+            Request request;
+
+            request.type = (reply == QMessageBox::Yes ? REQUEST_ACCEPT : REQUEST_DECLINE);
+
+            request.user = current;
+
+            request.user2 = user;
+
+            socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+            qDebug() << (QString(reply == QMessageBox::Yes ? "REQUEST_ACCEPT" : "REQUEST_DECLINE") + " sent");
+
+        } else {
+
+            QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+            MainWindow::close();
+
+        }
+
+    } else {
+
+        QMessageBox::critical(this, "Battleship", "Not connected");
+
+        MainWindow::close();
+
+    }
+
+}
+
+
+
 void MainWindow::updateListWidget(User user) {
 
     auto widget = new ItemUser(this);
@@ -373,6 +537,8 @@ void MainWindow::updateListWidget(User user) {
     widget->setData(user);
 
 
+
+    QObject::connect(widget, &ItemUser::onChallengeClick, this, &MainWindow::challengeClick);
 
 
 
@@ -491,6 +657,38 @@ void MainWindow::handleResponse(QByteArray& bytes) {
     case REQUEST_OFFLINE:
 
         handleOffline(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_CHALLENGE:
+
+        handleChallenge(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_ACCEPT:
+
+        handleAccept(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_DECLINE:
+
+        handleDecline(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_QUICK_MATCH:
+
+        handleQuickMatch(response, bytes);
 
         break;
 
@@ -665,5 +863,131 @@ void MainWindow::handleOffline(const Response& response, QByteArray& bytes) {
 
 
     qDebug() << "handleOffline():" << (response.user.username + QString(", ") + QString::number(response.user.elo));
+
+}
+
+
+
+void MainWindow::handleChallenge(const Response& response, QByteArray& bytes) {
+
+    if (response.status != STATUS_OK) {
+
+        QMessageBox::warning(this, "Battleship", response.message);
+
+        return;
+
+    }
+
+
+
+    if (response.user == current) {
+
+        gameManager->init();
+
+        ui->stackedWidget->setCurrentWidget(ui->matchPage);
+
+        ui->btnOk->setVisible(true);
+
+        ui->matchPage->setEnabled(false);
+
+        ui->txtMe->setText(response.user.username);
+
+        ui->txtEnemy->setText(response.user2.username);
+
+        setStatusText("Waiting for opponent's response request");
+
+    } else {
+
+        notifyChallengeRequest(response.user);
+
+    }
+
+}
+
+
+
+void MainWindow::handleAccept(const Response& response, QByteArray& bytes) {
+
+    if (response.status != STATUS_OK) {
+
+        QMessageBox::warning(this, "Battleship", response.message);
+
+        return;
+
+    }
+
+
+
+    if (response.user == current) {
+
+        ui->txtMe->setText(response.user.username);
+
+        ui->txtEnemy->setText(response.user2.username);
+
+    }else {
+
+        ui->txtMe->setText(response.user2.username);
+
+        ui->txtEnemy->setText(response.user.username);
+
+    }
+
+
+
+    gameManager->init();
+
+    ui->stackedWidget->setCurrentWidget(ui->matchPage);
+
+    ui->matchPage->setEnabled(true);
+
+    ui->btnOk->setVisible(true);
+
+    setStatusText("Placing ships");
+
+}
+
+
+
+void MainWindow::handleDecline(const Response& response, QByteArray& bytes) {
+
+    if (response.status != STATUS_OK) {
+
+        QMessageBox::warning(this, "Battleship", response.message);
+
+        return;
+
+    }
+
+
+
+    if (!(response.user == current)) {
+
+        ui->stackedWidget->setCurrentWidget(ui->mainPage);
+
+        QMessageBox::information(this, "Battleship", QString(response.user.username) + " rejects your challenge!");
+
+    }
+
+}
+
+
+
+void MainWindow::handleQuickMatch(const Response& response, QByteArray& bytes) {
+
+    if(response.status == STATUS_OK) {
+
+        quickmatch = false;
+
+        ui->stackedWidget->setCurrentWidget(ui->matchPage);
+
+        gameManager->init();
+
+        ui->matchPage->setEnabled(true);
+
+        ui->btnOk->setVisible(true);
+
+        setStatusText("Placing ships");
+
+    }
 
 }
