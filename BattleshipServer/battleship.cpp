@@ -38,6 +38,10 @@ int serverFd = -1;
 
 vector<User> userResults;
 
+vector<Match> matchResults;
+
+vector<Move> moveResults;
+
 
 
 unordered_map<int, User> clients;
@@ -72,13 +76,21 @@ int updateUser(const User &user);
 
 int createMatchesTable();
 
+int matchCallback(void *NotUsed, int argc, char **argv, char **azColName);
+
 int insertMatch(Match &match);
+
+int getMatches(const User &user);
 
 
 
 int createMovesTable();
 
+int moveCallback(void *NotUsed, int argc, char **argv, char **azColName);
+
 int insertMoves(const Match &match, const vector<Move> &values);
+
+int getMoves(int matchID);
 
 
 
@@ -893,6 +905,142 @@ void handleGetUsers(int clientFd, Request request)
 
 
     cout << clientFd << "> handleGetUsers(): Get users successfully (" << size << ")" << endl;
+
+}
+
+
+
+void handleGetMatches(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    strcpy(response.message, "Get matches successfully!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    if (getMatches(request.user) != SQLITE_OK)
+
+    {
+
+        cout << clientFd << "> handleGetMatches(): An error occurred" << endl;
+
+        response.status = Status::STATUS_ERROR;
+
+        strcpy(response.message, "An error occurred. Please try again");
+
+        send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    size_t size = matchResults.size();
+
+    packageSize = packageSize + sizeof(size) + size * sizeof(Match);
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &size, sizeof(size), 0);
+
+
+
+    for (const auto &match : matchResults)
+
+    {
+
+        send(clientFd, &match, sizeof(match), 0);
+
+    }
+
+
+
+    cout << clientFd << "> handleGetMatches(): Get matches successfully (" << size << ")" << endl;
+
+}
+
+
+
+void handleGetMoves(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    strcpy(response.message, "Get moves successfully!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    if (getMoves(request.move.matchID) != SQLITE_OK)
+
+    {
+
+        cout << clientFd << "> handleGetMoves(): An error occurred" << endl;
+
+        response.status = Status::STATUS_ERROR;
+
+        strcpy(response.message, "An error occurred. Please try again");
+
+        send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    size_t size = moveResults.size();
+
+    packageSize = packageSize + sizeof(size) + size * sizeof(Move);
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &size, sizeof(size), 0);
+
+
+
+    for (const auto &move : moveResults)
+
+    {
+
+        send(clientFd, &move, sizeof(move), 0);
+
+    }
+
+
+
+    cout << clientFd << "> handleGetMoves(): Get moves successfully (" << size << ")" << endl;
 
 }
 
@@ -2560,6 +2708,22 @@ int main()
 
 
 
+                    case REQUEST_GET_MATCHES:
+
+                        handleGetMatches(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_GET_MOVES:
+
+                        handleGetMoves(clientsFd[i], request);
+
+                        break;
+
+
+
                     case REQUEST_CHALLENGE:
 
                         handleChallenge(clientsFd[i], request);
@@ -3170,6 +3334,60 @@ int createMatchesTable()
 
 
 
+int matchCallback(void *notUsed, int argc, char **argv, char **azColName)
+
+{
+
+    if (argc < 7)
+
+    {
+
+        cerr << "> matchCallback(): Invalid number of columns" << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+
+
+    string init1, init2;
+
+    Match match;
+
+    match.id = stoi(argv[0]);
+
+    strcpy(match.player1.username, argv[1]);
+
+    strcpy(match.player2.username, argv[2]);
+
+    match.point1 = stoi(argv[5]);
+
+    match.point2 = stoi(argv[6]);
+
+    match.winner = stoi(argv[7]);
+
+    init1 = argv[3];
+
+    init2 = argv[4];
+
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++)
+
+    {
+
+        match.init1[i / BOARD_SIZE][i % BOARD_SIZE] = static_cast<CellType>(init1[i] - '0');
+
+        match.init2[i / BOARD_SIZE][i % BOARD_SIZE] = static_cast<CellType>(init2[i] - '0');
+
+    }
+
+    matchResults.push_back(match);
+
+    return SQLITE_OK;
+
+}
+
+
+
 int insertMatch(Match &match)
 
 {
@@ -3278,6 +3496,82 @@ int insertMatch(Match &match)
 
 
 
+int getMatches(const User &user)
+
+{
+
+    sqlite3 *db;
+
+    string sql =
+
+        "SELECT * FROM Matches WHERE player1='" + string(user.username) + "' OR player2='" + string(user.username) +
+
+        "';";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        matchResults.clear();
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), matchCallback, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
 int createMovesTable()
 
 {
@@ -3358,6 +3652,42 @@ int createMovesTable()
 
 
 
+int moveCallback(void *notUsed, int argc, char **argv, char **azColName)
+
+{
+
+    if (argc < 6)
+
+    {
+
+        cerr << "> moveCallback(): Invalid number of columns" << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+
+
+    Move move;
+
+    move.matchID = stoi(argv[1]);
+
+    move.player = stoi(argv[2]);
+
+    move.row = stoi(argv[3]);
+
+    move.col = stoi(argv[4]);
+
+    move.type = static_cast<CellType>(stoi(argv[5]));
+
+    moveResults.push_back(move);
+
+    return SQLITE_OK;
+
+}
+
+
+
 int insertMoves(const Match &match, const vector<Move> &values)
 
 {
@@ -3431,6 +3761,80 @@ int insertMoves(const Match &match, const vector<Move> &values)
 
 
         code = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
+int getMoves(int matchID)
+
+{
+
+    sqlite3 *db;
+
+    string sql =
+
+        "SELECT * FROM Moves WHERE match_id=" + to_string(matchID) + ";";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        moveResults.clear();
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), moveCallback, nullptr, &errMsg);
 
         if (code != SQLITE_OK)
 

@@ -6,6 +6,7 @@
 
 #include "utils.h"
 #include "gamemanager.h"
+#include "replaymanager.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -24,19 +25,28 @@ private slots:
     void onErrorOccurred(QAbstractSocket::SocketError error);
 
     void setStatusText(QString status);
+    void setReplayStatusText(QString status);
     void challengeClick(User user);
+    void itemHistoryClick(Match match);
     void notifyChallengeRequest(User user);
     void updateListWidget(User user);
+    void updateListWidgetHistory(Match math);
     void shipPlaced();
     void shot(int row, int col);
+    void shotDone(int current, int size);
+    void showReplayPage(Match match, QList<Move> moves);
 
     void getUsers();
+    void getMatches();
+    void getMoves(const Match& match);
 
     void handleResponse(QByteArray& bytes);
     void handleSignIn(const Response& response, QByteArray& bytes);
     void handleSignUp(const Response& response, QByteArray& bytes);
     void handleSignOut(const Response& response, QByteArray& bytes);
     void handleGetUsers(const Response& response, QByteArray& bytes);
+    void handleGetMatches(const Response& response, QByteArray& bytes);
+    void handleGetMoves(const Response& response, QByteArray& bytes);
     void handleOnline(const Response& response, QByteArray& bytes);
     void handleOffline(const Response& response, QByteArray& bytes);
     void handleChallenge(const Response& response, QByteArray& bytes);
@@ -58,8 +68,10 @@ private:
 
     QByteArray buffer;
     User current;
+    Match curMatch;
 
     GameManager* gameManager;
+    ReplayManager* replayManager;
     bool quickmatch;
 };
 
