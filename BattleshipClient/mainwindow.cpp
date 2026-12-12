@@ -22,6 +22,8 @@
 
 #include "itemuser.h"
 
+#include "listrank.h"
+
 
 
 
@@ -301,6 +303,40 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
             }
 
         } else {
+
+            QMessageBox::critical(this, "Battleship", "Not connected");
+
+            MainWindow::close();
+
+        }
+
+    });
+
+    connect(ui->btnShowRank, &QPushButton::clicked, this, [this]() {
+
+        if(socket) {
+
+            if(socket->isOpen()) {
+
+                Request request;
+
+                request.type = REQUEST_GET_RANK;
+
+                request.user = current;
+
+                socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+                qDebug() << "REQUEST_GET_RANK sent";
+
+            }else {
+
+                QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+                MainWindow::close();
+
+            }
+
+        }else {
 
             QMessageBox::critical(this, "Battleship", "Not connected");
 
@@ -912,6 +948,14 @@ void MainWindow::handleResponse(QByteArray& bytes) {
 
 
 
+    case REQUEST_GET_RANK:
+
+        handleGetRank(response, bytes);
+
+        break;
+
+
+
     case REQUEST_CHAT:
 
         handleChat(response, bytes);
@@ -1497,6 +1541,52 @@ void MainWindow::handleSurrender(const Response& response, QByteArray& bytes) {
     ui->stackedWidget->setCurrentWidget(ui->mainPage);
 
 
+
+}
+
+
+
+void MainWindow::handleGetRank(const Response& response, QByteArray& bytes) {
+
+    listrank *w = new listrank();
+
+    if (response.status == STATUS_OK) {
+
+        size_t size = 0;
+
+
+
+        memcpy(&size, bytes.constData(), sizeof(size));
+
+        bytes = bytes.mid(sizeof(size));
+
+
+
+        QTableWidget *table = w->findChild<QTableWidget*>("rank");
+
+        User user;
+
+        for (size_t i = 0; i < size; i++) {
+
+            memcpy(&user, bytes.constData(), sizeof(user));
+
+            bytes = bytes.mid(sizeof(user));
+
+            int rowCount = table->rowCount();
+
+            table->insertRow(rowCount);
+
+            table->setItem(i,0, new QTableWidgetItem(QString(user.username)));
+
+            table->setItem(i,1, new QTableWidgetItem(QString::number(user.elo)));
+
+        }
+
+        w->setWindowTitle("Rank");
+
+        w->show();
+
+    }
 
 }
 

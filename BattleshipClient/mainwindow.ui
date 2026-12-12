@@ -218,6 +218,19 @@
        <string>Quick Match</string>
       </property>
      </widget>
+     <widget class="QPushButton" name="btnShowRank">
+      <property name="geometry">
+       <rect>
+        <x>20</x>
+        <y>170</y>
+        <width>150</width>
+        <height>30</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Show Rank</string>
+      </property>
+     </widget>
      <widget class="QPushButton" name="btnPlayWithBot">
       <property name="geometry">
        <rect>

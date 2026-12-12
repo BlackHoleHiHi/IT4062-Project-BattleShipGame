@@ -62,7 +62,11 @@ int userCallback(void *NotUsed, int argc, char **argv, char **azColName);
 
 int insertUser(const char *username, const char *password);
 
+int getUsers();
+
 int getUser(const char *username);
+
+int updateUser(const User &user);
 
 
 
@@ -276,6 +280,60 @@ int checkGameOver(const Match &match)
 
 
 
+void updateElo(User user,Match &match,int winner)
+
+{
+
+    for (auto &client : clients)
+
+    {
+
+        if (strcmp(user.username, client.second.username) == 0)
+
+        {
+
+            if (match.winner == winner)
+
+                client.second.elo += 10;
+
+            else if (client.second.elo != 0){
+
+                client.second.elo -= 10;
+
+            }else if (client.second.elo == 0) {
+
+                if(winner==0) match.point1 = 0;
+
+                else match.point2 = 0;
+
+            }
+
+            if (updateUser(client.second) == SQLITE_OK)
+
+            {
+
+                cout << "> sendQuit(): update user success" << endl;
+
+            }
+
+            else
+
+            {
+
+                cout << "> sendQuit(): update user failed" << endl;
+
+            }
+
+            break;
+
+        }
+
+    }
+
+}
+
+
+
 void sendGameOver(User user, Match &match, int winner)
 
 {
@@ -317,6 +375,8 @@ void sendGameOver(User user, Match &match, int winner)
     }
 
 
+
+    updateElo(user , match, winner);
 
     size_t packageSize = sizeof(size_t) + sizeof(response) + sizeof(match);
 
@@ -2022,6 +2082,10 @@ void handleSurrender(int clientFd, Request request)
 
 
 
+    updateElo(match.player1 , match, 0);
+
+    updateElo(match.player2 , match, 1);
+
     packageSize = packageSize + sizeof(match);
 
 
@@ -2067,6 +2131,70 @@ void handleSurrender(int clientFd, Request request)
     matches.erase(matches.begin() + index);
 
     moves.erase(moves.begin() + index);
+
+}
+
+
+
+void handleGetRank(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    strcpy(response.message, "Get rank successfully!");
+
+
+
+    userResults.clear();
+
+    if (getUsers() != SQLITE_OK)
+
+    {
+
+        cout << clientFd << "> handleGetRank(): An error occurred" << endl;
+
+        strcpy(response.message, "An error occurred. Please try again");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    size_t size = userResults.size();
+
+    size_t packageSize = sizeof(size_t) + sizeof(response) + sizeof(size) + size * sizeof(User);
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &size, sizeof(size), 0);
+
+
+
+    for (const auto &user : userResults)
+
+    {
+
+        send(clientFd, &user, sizeof(user), 0);
+
+    }
+
+
+
+    cout << clientFd << "> handleGetRank(): Get rank successfully (" << size << ")" << endl;
 
 }
 
@@ -2480,6 +2608,14 @@ int main()
 
 
 
+                    case REQUEST_GET_RANK:
+
+                        handleGetRank(clientsFd[i], request);
+
+                        break;
+
+
+
                     case REQUEST_CHAT:
 
                         handleChat(clientsFd[i], request);
@@ -2736,6 +2872,78 @@ int insertUser(const char *username, const char *password)
 
 
 
+int getUsers()
+
+{
+
+    sqlite3 *db;
+
+    string sql = "SELECT * FROM Users ORDER BY elo DESC;";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        userResults.clear();
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), userCallback, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
 int getUser(const char *username)
 
 {
@@ -2775,6 +2983,76 @@ int getUser(const char *username)
 
 
         code = sqlite3_exec(db, sql.c_str(), userCallback, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
+int updateUser(const User &user)
+
+{
+
+    sqlite3 *db;
+
+    string sql = "UPDATE Users SET password = '" + string(user.password) + "', " + "elo = " + to_string(user.elo) +
+
+                 " WHERE username = '" + string(user.username) + "';";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
 
         if (code != SQLITE_OK)
 
