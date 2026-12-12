@@ -68,9 +68,13 @@ int getUser(const char *username);
 
 int createMatchesTable();
 
+int insertMatch(Match &match);
+
 
 
 int createMovesTable();
+
+int insertMoves(const Match &match, const vector<Move> &values);
 
 
 
@@ -201,6 +205,258 @@ void removeMatch(const User &user)
             i--;
 
         }
+
+    }
+
+}
+
+
+
+int checkGameOver(const Match &match)
+
+{
+
+    int count1 = 0;
+
+    int count2 = 0;
+
+    for (int r = 0; r < BOARD_SIZE; r++)
+
+    {
+
+        for (int c = 0; c < BOARD_SIZE; c++)
+
+        {
+
+            if (match.board1[r][c] == CELL_SHIP)
+
+            {
+
+                count1++;
+
+            }
+
+            if (match.board2[r][c] == CELL_SHIP)
+
+            {
+
+                count2++;
+
+            }
+
+        }
+
+    }
+
+
+
+    if (count1 == 0)
+
+    {
+
+        return 1;
+
+    }
+
+
+
+    if (count2 == 0)
+
+    {
+
+        return 0;
+
+    }
+
+
+
+    return -1;
+
+}
+
+
+
+void sendGameOver(User user, Match &match, int winner)
+
+{
+
+    Response response;
+
+    response.type = REQUEST_GAME_OVER;
+
+    response.status = Status::STATUS_OK;
+
+    strcpy(response.message, "Game over!");
+
+
+
+    int clientFd = -1;
+
+    for (const auto &client : clients)
+
+    {
+
+        if (strcmp(client.second.username, user.username) == 0)
+
+        {
+
+            clientFd = client.first;
+
+            break;
+
+        }
+
+    }
+
+    if (clientFd == -1)
+
+    {
+
+        return;
+
+    }
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response) + sizeof(match);
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &match, sizeof(match), 0);
+
+
+
+    cout << clientFd << "> sendGameOver(): OK" << endl;
+
+}
+
+
+
+void sendQuit(User user)
+
+{
+
+    int index;
+
+    for (index = 0; index < matches.size(); index++)
+
+    {
+
+        if (matches[index].player1 == user || matches[index].player2 == user)
+
+        {
+
+            break;
+
+        }
+
+    }
+
+    if (index == matches.size())
+
+    {
+
+        return;
+
+    }
+
+
+
+    Match match = matches[index];
+
+    match.winner = user == match.player1 ? 1 : 0;
+
+
+
+    Response response;
+
+    response.type = REQUEST_QUIT;
+
+    response.user = user;
+
+    response.user2 = user == match.player1 ? match.player2 : match.player1;
+
+    response.status = Status::STATUS_OK;
+
+    strcpy(response.message, "Quit!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response) + sizeof(match);
+
+
+
+    int clientFd = -1;
+
+    for (const auto &client : clients)
+
+    {
+
+        if (strcmp(client.second.username, response.user2.username) == 0)
+
+        {
+
+            clientFd = client.first;
+
+            break;
+
+        }
+
+    }
+
+    if (clientFd == -1)
+
+    {
+
+        return;
+
+    }
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &match, sizeof(match), 0);
+
+
+
+    cout << clientFd << "> sendQuit(): OK" << endl;
+
+
+
+    if (match.status1 == 1 && match.status2 == 1)
+
+    {
+
+        if (insertMatch(match) == SQLITE_OK && insertMoves(match, moves[index]) == SQLITE_OK)
+
+        {
+
+            cout << "> sendQuit(): save match success" << endl;
+
+        }
+
+        else
+
+        {
+
+            cout << "> sendQuit(): save match failed" << endl;
+
+        }
+
+    }
+
+    else
+
+    {
+
+        cout << "> sendQuit(): match not save" << endl;
 
     }
 
@@ -950,6 +1206,724 @@ void handleDecline(int clientFd, Request request)
 
 
 
+void handleReady(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    response.user2 = request.user2;
+
+    strcpy(response.message, "Ready!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+
+
+    for (auto &match : matches)
+
+    {
+
+        if (match.player1 == request.user || match.player2 == request.user)
+
+        {
+
+            if (match.player1 == request.user && match.status1 == 1)
+
+            {
+
+                cout << clientFd << "> handleReady(): You are ready" << endl;
+
+                response.status = Status::STATUS_ERROR;
+
+                strcpy(response.message, "You are ready!");
+
+                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                send(clientFd, &response, sizeof(response), 0);
+
+                return;
+
+            }
+
+
+
+            if (match.player2 == request.user && match.status2 == 1)
+
+            {
+
+                cout << clientFd << "> handleReady(): You are ready" << endl;
+
+                response.status = Status::STATUS_ERROR;
+
+                strcpy(response.message, "You are ready!");
+
+                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                send(clientFd, &response, sizeof(response), 0);
+
+                return;
+
+            }
+
+
+
+            int opponentFd = -1;
+
+            for (const auto &client : clients)
+
+            {
+
+                if (match.player1 == request.user && strcmp(client.second.username, match.player2.username) == 0)
+
+                {
+
+                    opponentFd = client.first;
+
+                    break;
+
+                }
+
+                if (match.player2 == request.user && strcmp(client.second.username, match.player1.username) == 0)
+
+                {
+
+                    opponentFd = client.first;
+
+                    break;
+
+                }
+
+            }
+
+
+
+            if (opponentFd == -1)
+
+            {
+
+                cout << clientFd << "> handleReady(): User not found" << endl;
+
+                response.status = Status::STATUS_ERROR;
+
+                strcpy(response.message, "User not found!");
+
+                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                send(clientFd, &response, sizeof(response), 0);
+
+                return;
+
+            }
+
+
+
+            for (int r = 0; r < BOARD_SIZE; r++)
+
+            {
+
+                for (int c = 0; c < BOARD_SIZE; c++)
+
+                {
+
+                    if (match.player1 == request.user)
+
+                    {
+
+                        match.board1[r][c] = CELL_EMPTY;
+
+                        match.init1[r][c] = CELL_EMPTY;
+
+                    }
+
+                    else
+
+                    {
+
+                        match.board2[r][c] = CELL_EMPTY;
+
+                        match.init2[r][c] = CELL_EMPTY;
+
+                    }
+
+                }
+
+            }
+
+
+
+            for (int i = 0; i < 5; i++)
+
+            {
+
+                int size = 0;
+
+                switch (i)
+
+                {
+
+                case 0:
+
+                    size = 2;
+
+                    break;
+
+
+
+                case 1:
+
+                case 2:
+
+                    size = 3;
+
+                    break;
+
+
+
+                case 3:
+
+                    size = 4;
+
+                    break;
+
+
+
+                case 4:
+
+                    size = 5;
+
+                    break;
+
+
+
+                default:
+
+                    size = 0;
+
+                    break;
+
+                }
+
+
+
+                int row = request.rShips[i];
+
+                int col = request.cShips[i];
+
+                for (int j = 0; j < size; j++)
+
+                {
+
+                    if (request.user == match.player1)
+
+                    {
+
+                        if (request.oriShips[i] == 0)
+
+                        {
+
+                            if (match.board1[row + j][col] != CELL_EMPTY)
+
+                            {
+
+                                cout << clientFd << "> handleReady(): Invalid ships" << endl;
+
+                                response.status = Status::STATUS_ERROR;
+
+                                strcpy(response.message, "Invalid ships!");
+
+                                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                                send(clientFd, &response, sizeof(response), 0);
+
+                                return;
+
+                            }
+
+                            match.board1[row + j][col] = CELL_SHIP;
+
+                            match.init1[row + j][col] = CELL_SHIP;
+
+                        }
+
+                        else
+
+                        {
+
+                            if (match.board1[row][col + j] != CELL_EMPTY)
+
+                            {
+
+                                cout << clientFd << "> handleReady(): Invalid ships" << endl;
+
+                                response.status = Status::STATUS_ERROR;
+
+                                strcpy(response.message, "Invalid ships!");
+
+                                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                                send(clientFd, &response, sizeof(response), 0);
+
+                                return;
+
+                            }
+
+                            match.board1[row][col + j] = CELL_SHIP;
+
+                            match.init1[row][col + j] = CELL_SHIP;
+
+                        }
+
+                    }
+
+                    else
+
+                    {
+
+                        if (request.oriShips[i] == 0)
+
+                        {
+
+                            if (match.board2[row + j][col] != CELL_EMPTY)
+
+                            {
+
+                                cout << clientFd << "> handleReady(): Invalid ships" << endl;
+
+                                response.status = Status::STATUS_ERROR;
+
+                                strcpy(response.message, "Invalid ships!");
+
+                                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                                send(clientFd, &response, sizeof(response), 0);
+
+                                return;
+
+                            }
+
+                            match.board2[row + j][col] = CELL_SHIP;
+
+                            match.init2[row + j][col] = CELL_SHIP;
+
+                        }
+
+                        else
+
+                        {
+
+                            if (match.board2[row][col + j] != CELL_EMPTY)
+
+                            {
+
+                                cout << clientFd << "> handleReady(): Invalid ships" << endl;
+
+                                response.status = Status::STATUS_ERROR;
+
+                                strcpy(response.message, "Invalid ships!");
+
+                                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                                send(clientFd, &response, sizeof(response), 0);
+
+                                return;
+
+                            }
+
+                            match.board2[row][col + j] = CELL_SHIP;
+
+                            match.init2[row][col + j] = CELL_SHIP;
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+
+
+            if (match.player1 == request.user)
+
+            {
+
+                match.status1 = 1;
+
+            }
+
+            else
+
+            {
+
+                match.status2 = 1;
+
+            }
+
+
+
+            if (match.status1 == 1 && match.status2 == 1)
+
+            {
+
+                random_device rd;
+
+                mt19937 rng(rd());
+
+                uniform_int_distribution<int> uni(1, 100);
+
+                auto num = uni(rng);
+
+                match.turn = num % 2;
+
+            }
+
+
+
+            packageSize += sizeof(match);
+
+
+
+            send(opponentFd, &packageSize, sizeof(packageSize), 0);
+
+            send(opponentFd, &response, sizeof(response), 0);
+
+            send(opponentFd, &match, sizeof(match), 0);
+
+
+
+            send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+            send(clientFd, &response, sizeof(response), 0);
+
+            send(clientFd, &match, sizeof(match), 0);
+
+
+
+            cout << clientFd << "> handleReady(): OK" << endl;
+
+            return;
+
+        }
+
+    }
+
+
+
+    cout << clientFd << "> handleReady(): Match not found" << endl;
+
+    response.status = Status::STATUS_ERROR;
+
+    strcpy(response.message, "Match not found!");
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+}
+
+
+
+void handleShot(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    response.user2 = request.user2;
+
+    strcpy(response.message, "Shooted!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+
+
+    int index = -1;
+
+    for (auto &match : matches)
+
+    {
+
+        index++;
+
+        if (match.player1 == request.user || match.player2 == request.user)
+
+        {
+
+            int opponentFd = -1;
+
+            for (const auto &client : clients)
+
+            {
+
+                if (match.player1 == request.user && strcmp(client.second.username, match.player2.username) == 0)
+
+                {
+
+                    opponentFd = client.first;
+
+                    break;
+
+                }
+
+                if (match.player2 == request.user && strcmp(client.second.username, match.player1.username) == 0)
+
+                {
+
+                    opponentFd = client.first;
+
+                    break;
+
+                }
+
+            }
+
+
+
+            if (opponentFd == -1)
+
+            {
+
+                cout << clientFd << "> handleShot(): User not found" << endl;
+
+                response.status = Status::STATUS_ERROR;
+
+                strcpy(response.message, "User not found!");
+
+                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                send(clientFd, &response, sizeof(response), 0);
+
+                return;
+
+            }
+
+
+
+            Move move = request.move;
+
+            move.player = match.turn;
+
+
+
+            if (match.turn == 0 && match.player1 == request.user)
+
+            {
+
+                if (match.board2[move.row][move.col] == CELL_EMPTY)
+
+                {
+
+                    match.board2[move.row][move.col] = CELL_MISS;
+
+                    move.type = CELL_MISS;
+
+                    match.turn = 1;
+
+                }
+
+                else if (match.board2[move.row][move.col] == CELL_SHIP)
+
+                {
+
+                    match.board2[move.row][move.col] = CELL_HIT;
+
+                    move.type = CELL_HIT;
+
+                    match.turn = 1;
+
+                }
+
+                else
+
+                {
+
+                    cout << clientFd << "> handleShot(): Invalid move" << endl;
+
+                    response.status = Status::STATUS_ERROR;
+
+                    strcpy(response.message, "Invalid move!");
+
+                    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                    send(clientFd, &response, sizeof(response), 0);
+
+                    return;
+
+                }
+
+            }
+
+            else if (match.turn == 1 && match.player2 == request.user)
+
+            {
+
+                if (match.board1[move.row][move.col] == CELL_EMPTY)
+
+                {
+
+                    match.board1[move.row][move.col] = CELL_MISS;
+
+                    move.type = CELL_MISS;
+
+                    match.turn = 0;
+
+                }
+
+                else if (match.board1[move.row][move.col] == CELL_SHIP)
+
+                {
+
+                    match.board1[move.row][move.col] = CELL_HIT;
+
+                    move.type = CELL_HIT;
+
+                    match.turn = 0;
+
+                }
+
+                else
+
+                {
+
+                    cout << clientFd << "> handleShot(): Invalid move" << endl;
+
+                    response.status = Status::STATUS_ERROR;
+
+                    strcpy(response.message, "Invalid move!");
+
+                    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                    send(clientFd, &response, sizeof(response), 0);
+
+                    return;
+
+                }
+
+            }
+
+            else
+
+            {
+
+                cout << clientFd << "> handleShot(): Invalid turn" << endl;
+
+                response.status = Status::STATUS_ERROR;
+
+                strcpy(response.message, "Invalid turn!");
+
+                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                send(clientFd, &response, sizeof(response), 0);
+
+                return;
+
+            }
+
+
+
+            packageSize += sizeof(move);
+
+
+
+            send(opponentFd, &packageSize, sizeof(packageSize), 0);
+
+            send(opponentFd, &response, sizeof(response), 0);
+
+            send(opponentFd, &move, sizeof(move), 0);
+
+
+
+            send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+            send(clientFd, &response, sizeof(response), 0);
+
+            send(clientFd, &move, sizeof(move), 0);
+
+
+
+            cout << clientFd << "> handleShot(): OK" << endl;
+
+
+
+            moves[index].push_back(move);
+
+
+
+            match.winner = checkGameOver(match);
+
+            if (match.winner != -1)
+
+            {
+
+                sendGameOver(match.player1, match, 0);
+
+                sendGameOver(match.player2, match, 1);
+
+
+
+                if (insertMatch(match) == SQLITE_OK && insertMoves(match, moves[index]) == SQLITE_OK)
+
+                {
+
+                    cout << "> handleShot(): save match success" << endl;
+
+                }
+
+                else
+
+                {
+
+                    cout << "> handleShot(): save match failed" << endl;
+
+                }
+
+
+
+                matches.erase(matches.begin() + index);
+
+                moves.erase(moves.begin() + index);
+
+            }
+
+            return;
+
+        }
+
+    }
+
+
+
+    cout << clientFd << "> handleShot(): Match not found" << endl;
+
+    response.status = Status::STATUS_ERROR;
+
+    strcpy(response.message, "Match not found!");
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+}
+
+
+
 void handleQuickMatch(int clientFd, Request request)
 
 {
@@ -1228,6 +2202,22 @@ int main()
 
 
 
+                    case REQUEST_READY:
+
+                        handleReady(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_SHOT:
+
+                        handleShot(clientsFd[i], request);
+
+                        break;
+
+
+
                     case REQUEST_QUICK_MATCH:
 
                         handleQuickMatch(clientsFd[i], request);
@@ -1255,6 +2245,8 @@ int main()
                 else
 
                 {
+
+                    sendQuit(clients.at(clientsFd[i]));
 
                     notifyOnOff(clientsFd[i], false);
 
@@ -1630,6 +2622,114 @@ int createMatchesTable()
 
 
 
+int insertMatch(Match &match)
+
+{
+
+    string init1, init2;
+
+    for (int r = 0; r < BOARD_SIZE; r++)
+
+    {
+
+        for (int c = 0; c < BOARD_SIZE; c++)
+
+        {
+
+            init1 += to_string(match.init1[r][c]);
+
+            init2 += to_string(match.init2[r][c]);
+
+        }
+
+    }
+
+
+
+    sqlite3 *db;
+
+    string sql =
+
+        "INSERT INTO Matches(player1, player2, init1, init2, point1, point2, winner) "
+
+        "VALUES('" +
+
+        string(match.player1.username) + "', '" +
+
+        string(match.player2.username) + "', '" +
+
+        init1 + "', '" +
+
+        init2 + "', " +
+
+        to_string(match.point1) + ", " +
+
+        to_string(match.point2) + ", " +
+
+        to_string(match.winner) + ");";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        match.id = sqlite3_last_insert_rowid(db);
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
 int createMovesTable()
 
 {
@@ -1649,6 +2749,112 @@ int createMovesTable()
                  "col INT NOT NULL, "
 
                  "type INT NOT NULL);";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
+int insertMoves(const Match &match, const vector<Move> &values)
+
+{
+
+    if (values.empty())
+
+    {
+
+        return SQLITE_OK;
+
+    }
+
+
+
+    sqlite3 *db;
+
+    string sql = "INSERT INTO Moves(match_id, player, row, col, type) VALUES ";
+
+    sql += "(" + to_string(match.id) + ", " +
+
+           to_string(values[0].player) + ", " +
+
+           to_string(values[0].row) + ", " +
+
+           to_string(values[0].col) + ", " +
+
+           to_string(values[0].type) + ")";
+
+    for (int i = 1; i < values.size(); i++)
+
+    {
+
+        sql += ", (" + to_string(match.id) + ", " +
+
+               to_string(values[i].player) + ", " +
+
+               to_string(values[i].row) + ", " +
+
+               to_string(values[i].col) + ", " +
+
+               to_string(values[i].type) + ")";
+
+    }
+
+    sql += ";";
 
 
 

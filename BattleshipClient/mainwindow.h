@@ -28,6 +28,7 @@ private slots:
     void notifyChallengeRequest(User user);
     void updateListWidget(User user);
     void shipPlaced();
+    void shot(int row, int col);
 
     void getUsers();
 
@@ -41,6 +42,10 @@ private slots:
     void handleChallenge(const Response& response, QByteArray& bytes);
     void handleAccept(const Response& response, QByteArray& bytes);
     void handleDecline(const Response& response, QByteArray& bytes);
+    void handleReady(const Response& response, QByteArray& bytes);
+    void handleShot(const Response& response, QByteArray& bytes);
+    void handleGameOver(const Response& response, QByteArray& bytes);
+    void handleQuit(const Response& response, QByteArray& bytes);
     void handleQuickMatch(const Response& response, QByteArray& bytes);
 
 private:
