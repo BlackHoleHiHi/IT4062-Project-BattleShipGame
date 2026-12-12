@@ -264,6 +264,52 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
 
     });
 
+    connect(ui->btnSurrender, &QPushButton::clicked, this, [this]() {
+
+        if(socket) {
+
+            if(socket->isOpen()) {
+
+                QMessageBox::StandardButton reply;
+
+                reply = QMessageBox::question(this, "Battleship", "Do you want to surrender?", QMessageBox::Yes | QMessageBox::No);
+
+                if (reply == QMessageBox::No) {
+
+                    return;
+
+                }
+
+
+
+                Request request;
+
+                request.type = REQUEST_SURRENDER;
+
+                request.user = current;
+
+                socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+                qDebug() << "REQUEST_SURRENDER sent";
+
+            } else {
+
+                QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+                MainWindow::close();
+
+            }
+
+        } else {
+
+            QMessageBox::critical(this, "Battleship", "Not connected");
+
+            MainWindow::close();
+
+        }
+
+    });
+
     connect(ui->btnQuickMatch, &QPushButton::clicked, this, [this]() {
 
         if(socket) {
@@ -335,6 +381,54 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
         }
 
     });
+
+    connect(ui->chattxt, &QPlainTextEdit::textChanged, this, [this]() {
+
+        if(socket) {
+
+            if(socket->isOpen()) {
+
+                QString newText = ui->chattxt->toPlainText();
+
+                if (newText.contains(QChar('\n'))) {
+
+                    Request request;
+
+                    request.type = REQUEST_CHAT;
+
+                    request.user = current;
+
+                    strcpy(request.message.message, newText.toStdString().c_str());
+
+                    socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+                    qDebug() << "REQUEST_CHAT sent";
+
+                    ui->chattxt->clear();
+
+                    ui->listchat->addItem("You: "+QString(newText));
+
+                }
+
+            }else {
+
+                QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+                MainWindow::close();
+
+            }
+
+        }else {
+
+            QMessageBox::critical(this, "Battleship", "Not connected");
+
+            MainWindow::close();
+
+        }
+
+    });
+
+
 
     gameManager = new GameManager();
 
@@ -810,6 +904,22 @@ void MainWindow::handleResponse(QByteArray& bytes) {
 
 
 
+    case REQUEST_SURRENDER:
+
+        handleSurrender(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_CHAT:
+
+        handleChat(response, bytes);
+
+        break;
+
+
+
     case REQUEST_QUICK_MATCH:
 
         handleQuickMatch(response, bytes);
@@ -1012,6 +1122,8 @@ void MainWindow::handleChallenge(const Response& response, QByteArray& bytes) {
 
         ui->btnOk->setVisible(true);
 
+        ui->btnSurrender->setVisible(false);
+
         ui->matchPage->setEnabled(false);
 
         ui->txtMe->setText(response.user.username);
@@ -1065,6 +1177,8 @@ void MainWindow::handleAccept(const Response& response, QByteArray& bytes) {
     ui->matchPage->setEnabled(true);
 
     ui->btnOk->setVisible(true);
+
+    ui->btnSurrender->setVisible(false);
 
     setStatusText("Placing ships");
 
@@ -1172,6 +1286,8 @@ void MainWindow::handleReady(const Response& response, QByteArray& bytes) {
 
         ui->btnOk->setVisible(false);
 
+        ui->btnSurrender->setVisible(true);
+
     } else if (response.user == current) {
 
         setStatusText("Waiting opponent...");
@@ -1249,6 +1365,18 @@ void MainWindow::handleGameOver(const Response& response, QByteArray& bytes) {
     } else {
 
         QMessageBox::information(this, "Battleship", "You lose!");
+
+        QMessageBox::StandardButton reply = QMessageBox::question(this, "Battleship", "Do you want to play again with"+QString(match.player2.username), QMessageBox::Yes|QMessageBox::No);
+
+        if(reply == QMessageBox::Yes) {
+
+            challengeClick(match.player2);
+
+            ui->stackedWidget->setCurrentWidget(ui->matchPage);
+
+            gameManager->init();
+
+        }
 
     }
 
@@ -1332,6 +1460,70 @@ void MainWindow::handleQuit(const Response& response, QByteArray& bytes) {
 
 
 
+void MainWindow::handleSurrender(const Response& response, QByteArray& bytes) {
+
+    if (response.status != STATUS_OK) {
+
+        QMessageBox::warning(this, "Battleship", response.message);
+
+        return;
+
+    }
+
+
+
+    Match match;
+
+    memcpy(&match, bytes.constData(), sizeof(match));
+
+    bytes = bytes.mid(sizeof(match));
+
+
+
+    if (gameManager->isRunning && response.user2 == current) {
+
+        QMessageBox::information(this, "Battleship", "Opponents surrender. You win!");
+
+    }
+
+
+
+    gameManager->isRunning = false;
+
+    gameManager->clear();
+
+
+
+    ui->stackedWidget->setCurrentWidget(ui->mainPage);
+
+
+
+}
+
+
+
+void MainWindow::handleChat(const Response& response, QByteArray& bytes) {
+
+    if (response.status != STATUS_OK) {
+
+        QMessageBox::warning(this, "Battleship", response.message);
+
+        return;
+
+    }
+
+    Message message;
+
+    memcpy(&message, bytes.constData(), sizeof(message));
+
+    bytes = bytes.mid(sizeof(message));
+
+    ui->listchat->addItem(QString(message.message));
+
+}
+
+
+
 void MainWindow::handleQuickMatch(const Response& response, QByteArray& bytes) {
 
     if(response.status == STATUS_OK) {
@@ -1343,6 +1535,8 @@ void MainWindow::handleQuickMatch(const Response& response, QByteArray& bytes) {
         gameManager->init();
 
         ui->matchPage->setEnabled(true);
+
+        ui->btnSurrender->setVisible(false);
 
         ui->btnOk->setVisible(true);
 

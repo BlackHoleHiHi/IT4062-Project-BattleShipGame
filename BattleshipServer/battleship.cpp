@@ -1924,6 +1924,260 @@ void handleShot(int clientFd, Request request)
 
 
 
+void handleSurrender(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.user = request.user;
+
+    response.status = Status::STATUS_ERROR;
+
+    strcpy(response.message, "Surrender failed!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+
+
+    int index;
+
+    for (index = 0; index < matches.size(); index++)
+
+    {
+
+        if (matches[index].player1 == request.user || matches[index].player2 == request.user)
+
+        {
+
+            break;
+
+        }
+
+    }
+
+    if (index == matches.size())
+
+    {
+
+        send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    Match match = matches[index];
+
+    match.winner = request.user == match.player1 ? 1 : 0;
+
+
+
+    User opponents = (request.user == match.player1 ? match.player2 : match.player1);
+
+    int opponentsFd = -1;
+
+    for (const auto &client : clients)
+
+    {
+
+        if (strcmp(client.second.username, opponents.username) == 0)
+
+        {
+
+            opponentsFd = client.first;
+
+            break;
+
+        }
+
+    }
+
+    if (opponentsFd == -1)
+
+    {
+
+        send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    response.status = Status::STATUS_OK;
+
+    response.user2 = opponents;
+
+    strcpy(response.message, "Surrender successful!");
+
+
+
+    packageSize = packageSize + sizeof(match);
+
+
+
+    send(opponentsFd, &packageSize, sizeof(packageSize), 0);
+
+    send(opponentsFd, &response, sizeof(response), 0);
+
+    send(opponentsFd, &match, sizeof(match), 0);
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &match, sizeof(match), 0);
+
+
+
+    cout << clientFd << "> handleSurrender(): OK" << endl;
+
+
+
+    if (insertMatch(match) == SQLITE_OK && insertMoves(match, moves[index]) == SQLITE_OK)
+
+    {
+
+        cout << "> handleSurrender(): save match success" << endl;
+
+    }
+
+    else
+
+    {
+
+        cout << "> handleSurrender(): save match failed" << endl;
+
+    }
+
+
+
+    matches.erase(matches.begin() + index);
+
+    moves.erase(moves.begin() + index);
+
+}
+
+
+
+void handleChat(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    response.user2 = request.user2;
+
+    strcpy(response.message, "Sent chat successfully");
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    int index = -1;
+
+    for (auto &match : matches)
+
+    {
+
+        index++;
+
+        if (match.player1 == request.user || match.player2 == request.user)
+
+        {
+
+            int opponentFd = -1;
+
+            for (const auto &client : clients)
+
+            {
+
+                if (match.player1 == request.user && strcmp(client.second.username, match.player2.username) == 0)
+
+                {
+
+                    opponentFd = client.first;
+
+                    break;
+
+                }
+
+                if (match.player2 == request.user && strcmp(client.second.username, match.player1.username) == 0)
+
+                {
+
+                    opponentFd = client.first;
+
+                    break;
+
+                }
+
+            }
+
+
+
+            if (opponentFd == -1)
+
+            {
+
+                cout << clientFd << "> handleChat(): User not found" << endl;
+
+                response.status = Status::STATUS_ERROR;
+
+                strcpy(response.message, "User not found!");
+
+                send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+                send(clientFd, &response, sizeof(response), 0);
+
+                return;
+
+            }
+
+
+
+            Message message = request.message;
+
+
+
+            packageSize += sizeof(message);
+
+
+
+            send(opponentFd, &packageSize, sizeof(packageSize), 0);
+
+            send(opponentFd, &response, sizeof(response), 0);
+
+            send(opponentFd, &message, sizeof(message), 0);
+
+
+
+            cout << clientFd << "> handleChat(): OK" << endl;
+
+        }
+
+    }
+
+}
+
+
+
 void handleQuickMatch(int clientFd, Request request)
 
 {
@@ -2213,6 +2467,22 @@ int main()
                     case REQUEST_SHOT:
 
                         handleShot(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_SURRENDER:
+
+                        handleSurrender(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_CHAT:
+
+                        handleChat(clientsFd[i], request);
 
                         break;
 

@@ -46,6 +46,8 @@ private slots:
     void handleShot(const Response& response, QByteArray& bytes);
     void handleGameOver(const Response& response, QByteArray& bytes);
     void handleQuit(const Response& response, QByteArray& bytes);
+    void handleSurrender(const Response& response, QByteArray& bytes);
+    void handleChat(const Response& response, QByteArray& bytes);
     void handleQuickMatch(const Response& response, QByteArray& bytes);
 
 private:
