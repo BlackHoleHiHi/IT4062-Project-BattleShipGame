@@ -1,0 +1,24 @@
+# Qt Creator and qmake output
+*.pro.user*
+.qmake.stash
+.qmake.cache
+/BattleshipClient/Makefile*
+/BattleshipClient/BattleshipClient
+/BattleshipClient/debug/
+/BattleshipClient/release/
+moc_*.cpp
+moc_predefs.h
+ui_*.h
+qrc_*.cpp
+
+# Local builds and runtime data
+build/
+build-*/
+*.o
+*.obj
+*.exe
+/BattleshipServer/battleship
+file.db
+file.db-*
+*.log
+.env
