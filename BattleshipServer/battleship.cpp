@@ -36,6 +36,8 @@ int serverFd = -1;
 
 
 
+vector<User> userResults;
+
 
 
 unordered_map<int, User> clients;
@@ -49,6 +51,12 @@ int createDatabase();
 
 
 int createUserTable();
+
+int userCallback(void *NotUsed, int argc, char **argv, char **azColName);
+
+int insertUser(const char *username, const char *password);
+
+int getUser(const char *username);
 
 
 
@@ -163,6 +171,254 @@ void removeClient(int clientFd)
     clientsFd.erase(std::find(clientsFd.begin(), clientsFd.end(), clientFd));
 
     cout << "> removeClient(): " << clientFd << endl;
+
+}
+
+
+
+void handleSignIn(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_ERROR;
+
+    response.user = request.user;
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+
+
+    if (strlen(request.user.username) == 0 || strlen(request.user.password) == 0)
+
+    {
+
+        cout << clientFd << "> handleSignIn(): Invalid username or password" << endl;
+
+        strcpy(response.message, "Invalid username or password!");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    if (getUser(request.user.username) != SQLITE_OK)
+
+    {
+
+        cout << clientFd << "> handleSignIn(): An error occurred" << endl;
+
+        strcpy(response.message, "An error occurred. Please try again");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    if (userResults.empty())
+
+    {
+
+        cout << clientFd << "> handleSignIn(): User not found" << endl;
+
+        strcpy(response.message, "User not found!");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    if (strcmp(userResults[0].password, request.user.password) != 0)
+
+    {
+
+        cout << clientFd << "> handleSignIn(): Invalid password" << endl;
+
+        strcpy(response.message, "Invalid password!");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    for (const auto &client : clients)
+
+    {
+
+        if (strcmp(client.second.username, request.user.username) == 0)
+
+        {
+
+            cout << clientFd << "> handleSignIn(): User already sign in" << endl;
+
+            strcpy(response.message, "User already sign in!");
+
+            send(clientFd, &response, sizeof(response), 0);
+
+            return;
+
+        }
+
+    }
+
+
+
+    clients.at(clientFd) = userResults[0];
+
+
+
+    response.status = Status::STATUS_OK;
+
+    response.user.elo = userResults[0].elo;
+
+    strcpy(response.message, "Sign in successfully!");
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    cout << clientFd << "> handleSignIn(): Sign in successfully" << endl;
+
+}
+
+
+
+void handleSignUp(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_ERROR;
+
+    response.user = request.user;
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+
+
+    if (strlen(request.user.username) == 0 || strlen(request.user.password) == 0)
+
+    {
+
+        cout << clientFd << "> handleSignUp(): Invalid username or password" << endl;
+
+        strcpy(response.message, "Invalid username or password!");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    if (getUser(request.user.username) != SQLITE_OK)
+
+    {
+
+        cout << clientFd << "> handleSignUp(): An error occurred" << endl;
+
+        strcpy(response.message, "An error occurred. Please try again");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    if (!userResults.empty())
+
+    {
+
+        cout << clientFd << "> handleSignUp(): User already exists" << endl;
+
+        strcpy(response.message, "User already exists!");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    if (insertUser(request.user.username, request.user.password) != SQLITE_OK)
+
+    {
+
+        cout << clientFd << "> handleSignUp(): An error occurred" << endl;
+
+        strcpy(response.message, "An error occurred. Please try again");
+
+        send(clientFd, &response, sizeof(response), 0);
+
+        return;
+
+    }
+
+
+
+    response.status = Status::STATUS_OK;
+
+    strcpy(response.message, "Sign up successfully!");
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    cout << clientFd << "> handleSignUp(): Sign up successfully" << endl;
+
+}
+
+
+
+void handleSignOut(int clientFd, Request request)
+
+{
+
+    clients.at(clientFd) = User();
+
+
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    cout << clientFd << "> handleSignOut(): OK " << packageSize << " " << request.user.username << endl;
 
 }
 
@@ -300,6 +556,30 @@ int main()
 
                     {
 
+                    case REQUEST_SIGN_IN:
+
+                        handleSignIn(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_SIGN_UP:
+
+                        handleSignUp(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_SIGN_OUT:
+
+                        handleSignOut(clientsFd[i], request);
+
+                        break;
+
+
+
                     default:
 
                         break;
@@ -393,6 +673,180 @@ int createUserTable()
 
 
         code = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
+int userCallback(void *notUsed, int argc, char **argv, char **azColName)
+
+{
+
+    if (argc < 3)
+
+    {
+
+        cerr << "> userCallback(): Invalid number of columns" << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+
+
+    User user;
+
+    strcpy(user.username, argv[0]);
+
+    strcpy(user.password, argv[1]);
+
+    user.elo = stoi(argv[2]);
+
+    userResults.push_back(user);
+
+    return SQLITE_OK;
+
+}
+
+
+
+int insertUser(const char *username, const char *password)
+
+{
+
+    sqlite3 *db;
+
+    string sql =
+
+        "INSERT INTO Users(username, password) VALUES('" + string(username) + "', '" + string(password) + "');";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> SQL error: " << errMsg << endl;
+
+            sqlite3_free(errMsg);
+
+        }
+
+
+
+        sqlite3_close(db);
+
+        return code;
+
+    }
+
+    catch (const exception &e)
+
+    {
+
+        cerr << "> Exception: " << e.what() << endl;
+
+        return SQLITE_ERROR;
+
+    }
+
+}
+
+
+
+int getUser(const char *username)
+
+{
+
+    sqlite3 *db;
+
+    string sql = "SELECT * FROM Users WHERE username = '" + string(username) + "';";
+
+
+
+    try
+
+    {
+
+        int code;
+
+        char *errMsg = nullptr;
+
+
+
+        code = sqlite3_open(databaseName, &db);
+
+        if (code != SQLITE_OK)
+
+        {
+
+            cerr << "> Can't open database: " << sqlite3_errmsg(db) << endl;
+
+            return code;
+
+        }
+
+
+
+        userResults.clear();
+
+
+
+        code = sqlite3_exec(db, sql.c_str(), userCallback, nullptr, &errMsg);
 
         if (code != SQLITE_OK)
 
