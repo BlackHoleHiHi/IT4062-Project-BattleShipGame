@@ -5,6 +5,7 @@
 #include <QTcpSocket>
 
 #include "utils.h"
+#include "gamemanager.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -22,7 +23,9 @@ private slots:
     void onSocketDisconnected();
     void onErrorOccurred(QAbstractSocket::SocketError error);
 
+    void setStatusText(QString status);
     void updateListWidget(User user);
+    void shipPlaced();
 
     void getUsers();
 
@@ -42,6 +45,7 @@ private:
     QByteArray buffer;
     User current;
 
+    GameManager* gameManager;
 };
 
 #endif // !MAINWINDOW_H

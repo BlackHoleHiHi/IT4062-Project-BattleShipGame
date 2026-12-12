@@ -9,13 +9,21 @@ CONFIG += c++11
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    blast.cpp \
+    boardcell.cpp \
+    gamemanager.cpp \
     itemuser.cpp \
     main.cpp \
-    mainwindow.cpp
+    mainwindow.cpp \
+    ship.cpp
 
 HEADERS += \
+    blast.h \
+    boardcell.h \
+    gamemanager.h \
     itemuser.h \
     mainwindow.h \
+    ship.h \
     utils.h
 
 FORMS += \

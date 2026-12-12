@@ -214,6 +214,34 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
 
     });
 
+    gameManager = new GameManager();
+
+    gameManager->myScene = new QGraphicsScene(this);
+
+    gameManager->enemyScene = new QGraphicsScene(this);
+
+
+
+    ui->myView->setSceneRect(0, 0, BOARD_SIZE * GameManager::RECT_SIZE, BOARD_SIZE * GameManager::RECT_SIZE);
+
+    ui->myView->setScene(gameManager->myScene);
+
+    ui->enemyView->setSceneRect(0, 0, BOARD_SIZE * GameManager::RECT_SIZE, BOARD_SIZE * GameManager::RECT_SIZE);
+
+    ui->enemyView->setScene(gameManager->enemyScene);
+
+
+
+    gameManager->init();
+
+
+
+    connect(gameManager, &GameManager::onShipPlaced, this, &MainWindow::shipPlaced);
+
+    connect(gameManager, &GameManager::onSetStatus, this, &MainWindow::setStatusText);
+
+
+
 }
 
 
@@ -330,6 +358,14 @@ void MainWindow::onErrorOccurred(QAbstractSocket::SocketError error) {
 
 
 
+void MainWindow::setStatusText(QString status) {
+
+    ui->txtStatus->setText(status);
+
+}
+
+
+
 void MainWindow::updateListWidget(User user) {
 
     auto widget = new ItemUser(this);
@@ -351,6 +387,14 @@ void MainWindow::updateListWidget(User user) {
     ui->listWidget->setItemWidget(item, widget);
 
     ui->listWidget->update();
+
+}
+
+
+
+void MainWindow::shipPlaced() {
+
+    ui->btnOk->setEnabled(gameManager->allShipsArePlaced());
 
 }
 
