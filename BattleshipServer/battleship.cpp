@@ -176,6 +176,60 @@ void removeClient(int clientFd)
 
 
 
+void notifyOnOff(int clientFd, bool isOn = true)
+
+{
+
+    if (strlen(clients.at(clientFd).username) == 0)
+
+    {
+
+        cout << clientFd << "> notifyOnOff(): Not sign in" << endl;
+
+        return;
+
+    }
+
+
+
+
+
+    Response response;
+
+    response.status = Status::STATUS_OK;
+
+    response.type = isOn ? REQUEST_ONLINE : REQUEST_OFFLINE;
+
+    response.user = clients.at(clientFd);
+
+    strcpy(response.message, "Notify on/off!");
+
+
+
+    size_t packageSize = sizeof(size_t) + sizeof(response);
+
+    for (const auto &client : clients)
+
+    {
+
+        if (strlen(client.second.username) > 0 && clientFd != client.first)
+
+        {
+
+            send(client.first, &packageSize, sizeof(packageSize), 0);
+
+            send(client.first, &response, sizeof(response), 0);
+
+        }
+
+    }
+
+    cout << clientFd << "> notifyOnOff(): Done!" << endl;
+
+}
+
+
+
 void handleSignIn(int clientFd, Request request)
 
 {
@@ -424,6 +478,70 @@ void handleSignOut(int clientFd, Request request)
 
 
 
+void handleGetUsers(int clientFd, Request request)
+
+{
+
+    Response response;
+
+    response.type = request.type;
+
+    response.status = Status::STATUS_OK;
+
+    response.user = request.user;
+
+    strcpy(response.message, "Get users successfully!");
+
+
+
+    vector<User> users;
+
+    for (const auto &client : clients)
+
+    {
+
+        if (strlen(client.second.username) > 0 && strcmp(client.second.username, request.user.username) != 0)
+
+        {
+
+            users.push_back(client.second);
+
+        }
+
+    }
+
+
+
+    size_t size = users.size();
+
+    size_t packageSize = sizeof(size_t) + sizeof(response) + sizeof(size) + size * sizeof(User);
+
+
+
+    send(clientFd, &packageSize, sizeof(packageSize), 0);
+
+    send(clientFd, &response, sizeof(response), 0);
+
+    send(clientFd, &size, sizeof(size), 0);
+
+
+
+    for (const auto &user : users)
+
+    {
+
+        send(clientFd, &user, sizeof(user), 0);
+
+    }
+
+
+
+    cout << clientFd << "> handleGetUsers(): Get users successfully (" << size << ")" << endl;
+
+}
+
+
+
 int main()
 
 {
@@ -560,6 +678,8 @@ int main()
 
                         handleSignIn(clientsFd[i], request);
 
+                        notifyOnOff(clientsFd[i]);
+
                         break;
 
 
@@ -574,7 +694,17 @@ int main()
 
                     case REQUEST_SIGN_OUT:
 
+                        notifyOnOff(clientsFd[i], false);
+
                         handleSignOut(clientsFd[i], request);
+
+                        break;
+
+
+
+                    case REQUEST_GET_USERS:
+
+                        handleGetUsers(clientsFd[i], request);
 
                         break;
 
@@ -591,6 +721,8 @@ int main()
                 else
 
                 {
+
+                    notifyOnOff(clientsFd[i], false);
 
                     removeClient(clientsFd[i]);
 

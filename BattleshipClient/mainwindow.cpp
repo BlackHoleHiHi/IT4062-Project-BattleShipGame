@@ -20,6 +20,8 @@
 
 
 
+#include "itemuser.h"
+
 
 
 
@@ -206,6 +208,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
 
     });
 
+    connect(ui->btnGetUsers, &QPushButton::clicked, this, [this]() {
+
+        getUsers();
+
+    });
+
 }
 
 
@@ -322,6 +330,68 @@ void MainWindow::onErrorOccurred(QAbstractSocket::SocketError error) {
 
 
 
+void MainWindow::updateListWidget(User user) {
+
+    auto widget = new ItemUser(this);
+
+    widget->setData(user);
+
+
+
+
+
+    auto item = new QListWidgetItem();
+
+    item->setSizeHint(QSize(480, 50));
+
+
+
+    ui->listWidget->addItem(item);
+
+    ui->listWidget->setItemWidget(item, widget);
+
+    ui->listWidget->update();
+
+}
+
+
+
+void MainWindow::getUsers() {
+
+    if(socket) {
+
+        if(socket->isOpen()) {
+
+            Request request;
+
+            request.type = REQUEST_GET_USERS;
+
+            request.user = current;
+
+            socket->write(reinterpret_cast<const char*>(&request), sizeof(request));
+
+            qDebug() << "REQUEST_GET_USERS sent";
+
+        } else {
+
+            QMessageBox::critical(this, "Battleship", "Socket doesn't seem to be opened");
+
+            MainWindow::close();
+
+        }
+
+    } else {
+
+        QMessageBox::critical(this, "Battleship", "Not connected");
+
+        MainWindow::close();
+
+    }
+
+}
+
+
+
 void MainWindow::handleResponse(QByteArray& bytes) {
 
     Response response;
@@ -353,6 +423,30 @@ void MainWindow::handleResponse(QByteArray& bytes) {
     case REQUEST_SIGN_OUT:
 
         handleSignOut(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_GET_USERS:
+
+        handleGetUsers(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_ONLINE:
+
+        handleOnline(response, bytes);
+
+        break;
+
+
+
+    case REQUEST_OFFLINE:
+
+        handleOffline(response, bytes);
 
         break;
 
@@ -391,6 +485,8 @@ void MainWindow::handleSignIn(const Response& response, QByteArray& bytes) {
     ui->txtUsername->setText(QString(current.username));
 
 
+
+    getUsers();
 
 }
 
@@ -431,5 +527,99 @@ void MainWindow::handleSignOut(const Response& response, QByteArray& bytes) {
     this->setWindowTitle("Battleship");
 
     ui->stackedWidget->setCurrentWidget(ui->loginPage);
+
+}
+
+
+
+void MainWindow::handleGetUsers(const Response& response, QByteArray& bytes) {
+
+    if (response.status == STATUS_OK) {
+
+        ui->listWidget->clear();
+
+
+
+        size_t size = 0;
+
+
+
+        memcpy(&size, bytes.constData(), sizeof(size));
+
+        bytes = bytes.mid(sizeof(size));
+
+
+
+        User user;
+
+        for (size_t i = 0; i < size; i++) {
+
+            memcpy(&user, bytes.constData(), sizeof(user));
+
+            bytes = bytes.mid(sizeof(user));
+
+
+
+            updateListWidget(user);
+
+        }
+
+
+
+    } else {
+
+        QMessageBox::critical(this, "Battleship", response.message);
+
+        return;
+
+    }
+
+}
+
+
+
+void MainWindow::handleOnline(const Response& response, QByteArray& bytes) {
+
+    if (response.status == STATUS_OK) {
+
+        updateListWidget(response.user);
+
+    }
+
+
+
+    qDebug() << "handleOnline():" << (response.user.username + QString(", ") + QString::number(response.user.elo));
+
+}
+
+
+
+void MainWindow::handleOffline(const Response& response, QByteArray& bytes) {
+
+    if (response.status == STATUS_OK) {
+
+        for (int i = 0; i < ui->listWidget->count(); i++) {
+
+            QListWidgetItem* item = ui->listWidget->item(i);
+
+            ItemUser* widget = dynamic_cast<ItemUser*>(ui->listWidget->itemWidget(item));
+
+            if (strcmp(widget->getData().username, response.user.username) == 0) {
+
+                delete ui->listWidget->takeItem(i);
+
+                break;
+
+            }
+
+        }
+
+        ui->listWidget->update();
+
+    }
+
+
+
+    qDebug() << "handleOffline():" << (response.user.username + QString(", ") + QString::number(response.user.elo));
 
 }

@@ -22,12 +22,17 @@ private slots:
     void onSocketDisconnected();
     void onErrorOccurred(QAbstractSocket::SocketError error);
 
+    void updateListWidget(User user);
 
+    void getUsers();
 
     void handleResponse(QByteArray& bytes);
     void handleSignIn(const Response& response, QByteArray& bytes);
     void handleSignUp(const Response& response, QByteArray& bytes);
     void handleSignOut(const Response& response, QByteArray& bytes);
+    void handleGetUsers(const Response& response, QByteArray& bytes);
+    void handleOnline(const Response& response, QByteArray& bytes);
+    void handleOffline(const Response& response, QByteArray& bytes);
 
 private:
     Ui::MainWindow* ui;
