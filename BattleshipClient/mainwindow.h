@@ -1,0 +1,42 @@
+#ifndef MAINWINDOW_H
+#define MAINWINDOW_H
+
+#include <QMainWindow>
+#include <QTcpSocket>
+
+#include "utils.h"
+
+QT_BEGIN_NAMESPACE
+namespace Ui { class MainWindow; }
+QT_END_NAMESPACE
+
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+
+public:
+    MainWindow(QWidget* parent = nullptr);
+    ~MainWindow();
+
+private slots:
+    void onReadyRead();
+    void onSocketDisconnected();
+    void onErrorOccurred(QAbstractSocket::SocketError error);
+
+
+
+    void handleResponse(QByteArray& bytes);
+    void handleSignIn(const Response& response, QByteArray& bytes);
+    void handleSignUp(const Response& response, QByteArray& bytes);
+    void handleSignOut(const Response& response, QByteArray& bytes);
+
+private:
+    Ui::MainWindow* ui;
+
+    QTcpSocket* socket;
+
+    QByteArray buffer;
+    User current;
+
+};
+
+#endif // !MAINWINDOW_H
