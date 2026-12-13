@@ -2,8 +2,6 @@
 
 Trò chơi hai người qua TCP với giao diện Qt Widgets. Mỗi người xếp 5 tàu trên bàn 12 × 12, sau đó hai bên lần lượt chọn ô trên bàn đối thủ. Server quản lý trận đấu, cập nhật Elo và lưu các lượt chơi để xem lại.
 
-Nhánh `development` tích hợp theo từng chức năng từ [mã nguồn của YukiElectric](https://github.com/YukiElectric/IT4062-Project-BattleShipGame). [Nhánh `main` tại commit `71f0efb`](https://github.com/BlackHoleHiHi/IT4062-Project-BattleShipGame/tree/71f0efb69b9daaf4001769a7a6e14a7b38075744) lưu bản gốc cùng lịch sử tác giả.
-
 ## Chuẩn bị
 
 Dùng Linux có môi trường đồ họa, GNU Make, g++ hỗ trợ C++11, thư viện phát triển SQLite 3 và Qt 5.15 với qmake, Widgets và Network. Trên Ubuntu có thể cài các gói bằng lệnh sau.
