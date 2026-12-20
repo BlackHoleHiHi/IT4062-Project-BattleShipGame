@@ -12,30 +12,30 @@ SOURCES += \
     blast.cpp \
     boardcell.cpp \
     gamemanager.cpp \
-    itemhistory.cpp \
-    itemuser.cpp \
-    listrank.cpp \
+    HistoryReplay/itemhistory.cpp \
+    UserRanking/itemuser.cpp \
+    UserRanking/listrank.cpp \
     main.cpp \
     mainwindow.cpp \
-    replaymanager.cpp \
+    HistoryReplay/replaymanager.cpp \
     ship.cpp
 
 HEADERS += \
     blast.h \
     boardcell.h \
     gamemanager.h \
-    itemhistory.h \
-    itemuser.h \
-    listrank.h \
+    HistoryReplay/itemhistory.h \
+    UserRanking/itemuser.h \
+    UserRanking/listrank.h \
     mainwindow.h \
-    replaymanager.h \
+    HistoryReplay/replaymanager.h \
     ship.h \
     utils.h
 
 FORMS += \
-    itemhistory.ui \
-    itemuser.ui \
-    listrank.ui \
+    HistoryReplay/itemhistory.ui \
+    UserRanking/itemuser.ui \
+    UserRanking/listrank.ui \
     mainwindow.ui
 
 # Default rules for deployment.

@@ -21,11 +21,11 @@
 
 
 
-#include "itemuser.h"
+#include "UserRanking/itemuser.h"
 
-#include "itemhistory.h"
+#include "HistoryReplay/itemhistory.h"
 
-#include "listrank.h"
+#include "UserRanking/listrank.h"
 
 
 

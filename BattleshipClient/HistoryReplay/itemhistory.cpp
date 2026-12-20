@@ -1,4 +1,4 @@
-#include "itemhistory.h"
+﻿#include "itemhistory.h"
 #include "ui_itemhistory.h"
 
 ItemHistory::ItemHistory(QWidget* parent) : QWidget(parent), ui(new Ui::ItemHistory) {
@@ -47,3 +47,4 @@ void ItemHistory::setData(QListWidgetItem& item, const User& current, const Matc
 Match ItemHistory::getData() const {
     return this->match;
 }
+

@@ -1,4 +1,4 @@
-#include "replaymanager.h"
+﻿#include "replaymanager.h"
 
 ReplayManager::ReplayManager() {
     current = -1;
@@ -109,3 +109,4 @@ void ReplayManager::advance() {
         }
     }
 }
+
