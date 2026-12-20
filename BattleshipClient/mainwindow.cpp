@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "teamdialog.h"
 
 #include "ui_mainwindow.h"
 
@@ -348,6 +349,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
 
     });
 
+    teamDialog = new TeamDialog(this, socket);
+    connect(ui->btnTeamMatch, &QPushButton::clicked, this, [this]() {
+        if (socket && socket->state() == QAbstractSocket::ConnectedState) teamDialog->join();
+        else QMessageBox::warning(this, "2 vs 2", "Reconnect to the server first.");
+    });
     connect(ui->btnQuickMatch, &QPushButton::clicked, this, [this]() {
 
         if(socket) {
@@ -1105,6 +1111,13 @@ void MainWindow::handleResponse(QByteArray& bytes) {
 
 
     switch (response.type) {
+    case REQUEST_TEAM_JOIN: {
+        TeamState state;
+        memcpy(&state, bytes.constData(), sizeof(state));
+        bytes.remove(0, sizeof(state));
+        teamDialog->updateState(state);
+        break;
+    }
 
     case REQUEST_SIGN_IN:
 

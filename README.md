@@ -2,6 +2,22 @@
 
 Trò chơi hai người qua TCP với giao diện Qt Widgets. Mỗi người xếp 5 tàu trên bàn 12 × 12, sau đó hai bên lần lượt chọn ô trên bàn đối thủ. Server quản lý trận đấu, cập nhật Elo và lưu các lượt chơi để xem lại.
 
+## Quick Match 2v2
+
+Start one server and four clients. Sign in with four different accounts and
+select **2 vs 2** in each lobby. The first and third players form team A,
+the second and fourth form team B. Each team shares one randomly placed
+fleet (5, 4, 3, 3, 2) on a 12 x 12 grid. Fire on the right board when
+prompted. Turns rotate A1, B1, A2, B2 even after a hit. Sink every enemy
+ship to win. Leaving during play forfeits for the whole team. Cancelling
+while waiting is free. Team matches do not affect Elo or replay history.
+
+On the configured IT4062-BattleShip WSL installation, BattleShip-2v2.cmd
+uses the installed start.py with --2v2 to open all four windows.
+For a source build, use the normal server command and run the client four times.
+To test with an isolated database, stop the server on port 7200 and run
+`sh BattleshipServer/test_team.sh` from Linux.
+
 ## Chuẩn bị
 
 Dùng Linux có môi trường đồ họa, GNU Make, g++ hỗ trợ C++11, thư viện phát triển SQLite 3 và Qt 5.15 với qmake, Widgets và Network. Trên Ubuntu có thể cài các gói bằng lệnh sau.

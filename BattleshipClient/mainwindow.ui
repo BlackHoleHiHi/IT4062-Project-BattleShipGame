@@ -130,11 +130,24 @@
      </widget>
     </widget>
     <widget class="QWidget" name="mainPage">
-     <widget class="QPushButton" name="btnSignOut">
+     <widget class="QPushButton" name="btnTeamMatch">
       <property name="geometry">
        <rect>
         <x>20</x>
         <y>290</y>
+        <width>150</width>
+        <height>30</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>2 vs 2</string>
+      </property>
+     </widget>
+     <widget class="QPushButton" name="btnSignOut">
+      <property name="geometry">
+       <rect>
+        <x>20</x>
+        <y>350</y>
         <width>150</width>
         <height>30</height>
        </rect>

@@ -14,6 +14,7 @@ QT_END_NAMESPACE
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
+    class TeamDialog *teamDialog;
 
 public:
     MainWindow(QWidget* parent = nullptr);

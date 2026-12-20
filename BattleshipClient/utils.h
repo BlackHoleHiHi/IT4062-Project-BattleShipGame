@@ -86,6 +86,9 @@ enum RequestType {
     REQUEST_CHAT,
     REQUEST_QUICK_MATCH,
     REQUEST_CANCEL,
+    REQUEST_TEAM_JOIN,
+    REQUEST_TEAM_FIRE,
+    REQUEST_TEAM_LEAVE,
 };
 
 enum Status {
@@ -103,6 +106,13 @@ struct Request {
     int rShips[5]{};
     int cShips[5]{};
     int oriShips[5]{};
+};
+
+struct TeamState {
+    int count{}, seat{}, turn{}, winner{-1};
+    char names[4][255]{};
+    char home[BOARD_SIZE * BOARD_SIZE]{};
+    char target[BOARD_SIZE * BOARD_SIZE]{};
 };
 
 struct Response {

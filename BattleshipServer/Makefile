@@ -3,7 +3,7 @@ LDFLAGS = -lsqlite3
 CC = g++
 
 all: battleship
-battleship.o: battleship.cpp
+battleship.o: battleship.cpp utils.h teams.h
 	${CC} ${CFLAGS} battleship.cpp ${LDFLAGS}
 
 battleship: battleship.o

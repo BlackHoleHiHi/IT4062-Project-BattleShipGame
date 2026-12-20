@@ -1046,6 +1046,7 @@ void handleGetMoves(int clientFd, Request request)
 
 
 
+bool inTeam(int fd);
 void handleChallenge(int clientFd, Request request)
 
 {
@@ -1086,7 +1087,7 @@ void handleChallenge(int clientFd, Request request)
 
     }
 
-    if (opponentFd == -1)
+    if (opponentFd == -1 || inTeam(opponentFd))
 
     {
 
@@ -1214,7 +1215,7 @@ void handleAccept(int clientFd, Request request)
 
     }
 
-    if (opponentFd == -1)
+    if (opponentFd == -1 || inTeam(opponentFd))
 
     {
 
@@ -2540,9 +2541,12 @@ void handleCancel(int clientFd, Request request)
 
 
 
+#include "teams.h"
+
 int main()
 
 {
+    signal(SIGPIPE, SIG_IGN);
 
     if (createDatabase() != SQLITE_OK ||
 
@@ -2656,7 +2660,19 @@ int main()
 
                 memset(&request, 0x00, sizeof(request));
 
-                ssize_t size = recv(clientsFd[i], &request, sizeof(request), 0);
+                // TCP can split a single request across multiple reads.
+                static unordered_map<int, vector<char>> partial;
+                int socketFd = clientsFd[i];
+                auto &pending = partial[socketFd];
+                char chunk[sizeof(Request)];
+                ssize_t size = recv(socketFd, chunk, sizeof(Request) - pending.size(), 0);
+                if (size < 0 && errno == EINTR) continue;
+                if (size > 0) {
+                    pending.insert(pending.end(), chunk, chunk + size);
+                    if (pending.size() < sizeof(Request)) continue;
+                    memcpy(&request, pending.data(), sizeof(Request));
+                }
+                partial.erase(socketFd);
 
                 if (size > 0)
 
@@ -2668,10 +2684,17 @@ int main()
 
 
 
+                    int fd = clientsFd[i];
+                    if (request.type == REQUEST_SIGN_OUT) leaveTeam(fd);
+                    if (inTeam(fd) && (request.type == REQUEST_CHALLENGE ||
+                        request.type == REQUEST_ACCEPT || request.type == REQUEST_QUICK_MATCH)) continue;
                     switch (request.type)
 
                     {
 
+                    case REQUEST_TEAM_JOIN: joinTeam(fd); break;
+                    case REQUEST_TEAM_FIRE: fireTeam(fd, request.move); break;
+                    case REQUEST_TEAM_LEAVE: leaveTeam(fd); break;
                     case REQUEST_SIGN_IN:
 
                         handleSignIn(clientsFd[i], request);
@@ -2816,6 +2839,7 @@ int main()
 
                 {
 
+                    leaveTeam(clientsFd[i]);
                     sendQuit(clients.at(clientsFd[i]));
 
                     notifyOnOff(clientsFd[i], false);
