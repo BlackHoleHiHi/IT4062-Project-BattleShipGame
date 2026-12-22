@@ -108,7 +108,7 @@ static void fireTeam(int fd, const Move &move) {
         room->publish(team);
         rooms.erase(room);
     } else {
-        room->turn = (room->turn+1)%4;
+        if (cell == CELL_MISS) room->turn = (room->turn+1)%4;
         room->publish();
     }
 }

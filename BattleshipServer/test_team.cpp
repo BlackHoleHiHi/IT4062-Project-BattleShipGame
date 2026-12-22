@@ -70,9 +70,13 @@ int main() {
     queuePlayers();
     request(1,REQUEST_TEAM_FIRE,4);
     request(0,REQUEST_TEAM_FIRE,144);
-    for(int n=0;n<288;n++) {
-        if(n==2) request(2,REQUEST_TEAM_FIRE,0);
-        request(n%4,REQUEST_TEAM_FIRE,n/2);
+    int turn = 0, next[2] = {};
+    while (true) {
+        int team = turn % 2;
+        int pos = next[team]++;
+        assert(pos < 144);
+        if (pos == 1) request(turn, REQUEST_TEAM_FIRE, 0); // already fired
+        request(turn, REQUEST_TEAM_FIRE, pos);
         TeamState s[4];
         for(int j=0;j<4;j++) s[j]=receive(j);
         for(int j=0;j<4;j++) {
@@ -80,13 +84,16 @@ int main() {
             assert(!memcmp(s[j].target,s[(j+2)%4].target,144));
             assert(s[j].winner==s[0].winner);
         }
-        assert(s[n%4].target[n/2]!=CELL_EMPTY);
+        int result = s[turn].target[pos];
+        assert(result == CELL_HIT || result == CELL_MISS);
+        int expected = result == CELL_HIT ? turn : (turn+1)%4;
+        for (const auto &state : s) assert(state.turn == expected);
         if(s[0].winner>=0) {
-            assert(s[0].winner==n%2);
-            assert(std::count(s[n%4].target,s[n%4].target+144,CELL_HIT)==17);
+            assert(s[0].winner==team);
+            assert(std::count(s[turn].target,s[turn].target+144,CELL_HIT)==17);
             break;
         }
-        assert(s[0].turn==(n+1)%4 && n<287);
+        turn = expected;
     }
     queuePlayers();
     close(sockets[2]);

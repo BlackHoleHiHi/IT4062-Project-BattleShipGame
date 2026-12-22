@@ -81,21 +81,21 @@ void GameManager::advance() {
                     return;
                 }
 
-                myTurn = !myTurn;
+                if (type == CELL_MISS) myTurn = !myTurn;
                 enemyScene->removeItem(shotAnimation);
                 enemyScene->update();
                 enemyBoard[curRow][curCol]->onReceiveShot(type);
-                emit onSetStatus("Opponent's turn!");
+                emit onSetStatus(myTurn ? "Hit! Shoot again!" : "Opponent's turn!");
             }
         } else {
             --count;
             shotAnimation->advance();
             if (count == 0) {
-                myTurn = !myTurn;
+                if (type == CELL_MISS) myTurn = !myTurn;
                 myScene->removeItem(shotAnimation);
                 myScene->update();
                 myBoard[curRow][curCol]->onReceiveShot(type);
-                emit onSetStatus("Your turn!");
+                emit onSetStatus(myTurn ? "Your turn!" : "Opponent hit! Opponent shoots again!");
             }
         }
     }

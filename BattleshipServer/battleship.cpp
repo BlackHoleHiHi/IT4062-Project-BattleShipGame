@@ -1955,8 +1955,6 @@ void handleShot(int clientFd, Request request)
 
                     move.type = CELL_HIT;
 
-                    match.turn = 1;
-
                 }
 
                 else
@@ -2002,8 +2000,6 @@ void handleShot(int clientFd, Request request)
                     match.board1[move.row][move.col] = CELL_HIT;
 
                     move.type = CELL_HIT;
-
-                    match.turn = 0;
 
                 }
 

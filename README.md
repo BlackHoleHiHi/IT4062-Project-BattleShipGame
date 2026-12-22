@@ -8,7 +8,7 @@ Start one server and four clients. Sign in with four different accounts and
 select **2 vs 2** in each lobby. The first and third players form team A,
 the second and fourth form team B. Each team shares one randomly placed
 fleet (5, 4, 3, 3, 2) on a 12 x 12 grid. Fire on the right board when
-prompted. Turns rotate A1, B1, A2, B2 even after a hit. Sink every enemy
+prompted. In both 1v1 and 2v2, each hit lets the same player shoot again. Only a miss passes the turn (A1, B1, A2, B2 in team play). Sink every enemy
 ship to win. Leaving during play forfeits for the whole team. Cancelling
 while waiting is free. Team matches do not affect Elo or replay history.
 
