@@ -1,3 +1,5 @@
+#include <QApplication>
+#include "botdialog.h"
 #include "mainwindow.h"
 #include "teamdialog.h"
 
@@ -349,6 +351,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) , ui(new Ui::MainW
 
     });
 
+    connect(ui->btnPlayWithBot, &QPushButton::clicked, this, [this] {
+        auto dialog = new BotDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->open();
+    });
     teamDialog = new TeamDialog(this, socket);
     connect(ui->btnTeamMatch, &QPushButton::clicked, this, [this]() {
         if (socket && socket->state() == QAbstractSocket::ConnectedState) teamDialog->join();
@@ -770,7 +777,10 @@ void MainWindow::notifyChallengeRequest(User user) {
 
     QMessageBox::StandardButton reply;
 
-    reply = QMessageBox::question(this, "Battleship", QString(user.username) + " sent you a challenge!\nDo you like to accept it?", QMessageBox::Yes | QMessageBox::No);
+    // Local practice does not reserve a server match.
+    reply = dynamic_cast<BotDialog*>(QApplication::activeModalWidget())
+        ? QMessageBox::No
+        : QMessageBox::question(this, "Battleship", QString(user.username) + " sent you a challenge!\nDo you like to accept it?", QMessageBox::Yes | QMessageBox::No);
 
     if (reply == QMessageBox::No) {
 
