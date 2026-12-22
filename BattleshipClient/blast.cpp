@@ -21,7 +21,7 @@ QRectF Blast::boundingRect() const {
     return QRect((-blastframe), (-blastframe), blastframe * 2, blastframe * 2);
 }
 
-void Blast::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) {
+void Blast::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
     QRectF rec = boundingRect();
     QPen pen(Qt::red);
     pen.setWidth(2);
@@ -29,9 +29,7 @@ void Blast::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) 
     painter->drawEllipse(rec);
 }
 
-void Blast::advance() {
-    advance(1);
-}
+void Blast::advance() { advance(1); }
 
 void Blast::advance(int phase) {
     if (!phase) {

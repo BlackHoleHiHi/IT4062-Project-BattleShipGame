@@ -30,10 +30,10 @@
      <widget class="QLabel" name="label_2">
       <property name="geometry">
        <rect>
-        <x>360</x>
-        <y>170</y>
-        <width>80</width>
-        <height>30</height>
+        <x>696</x>
+        <y>234</y>
+        <width>315</width>
+        <height>22</height>
        </rect>
       </property>
       <property name="font">
@@ -42,16 +42,16 @@
        </font>
       </property>
       <property name="text">
-       <string>Password:</string>
+       <string>Password</string>
       </property>
      </widget>
      <widget class="QLineEdit" name="edtPassword">
       <property name="geometry">
        <rect>
-        <x>440</x>
-        <y>170</y>
-        <width>220</width>
-        <height>30</height>
+        <x>696</x>
+        <y>263</y>
+        <width>328</width>
+        <height>43</height>
        </rect>
       </property>
       <property name="font">
@@ -69,10 +69,10 @@
      <widget class="QLabel" name="label">
       <property name="geometry">
        <rect>
-        <x>360</x>
-        <y>120</y>
-        <width>80</width>
-        <height>30</height>
+        <x>696</x>
+        <y>148</y>
+        <width>315</width>
+        <height>22</height>
        </rect>
       </property>
       <property name="font">
@@ -81,16 +81,16 @@
        </font>
       </property>
       <property name="text">
-       <string>Username:</string>
+       <string>Username</string>
       </property>
      </widget>
      <widget class="QPushButton" name="btnSignUp">
       <property name="geometry">
        <rect>
-        <x>400</x>
-        <y>270</y>
-        <width>220</width>
-        <height>30</height>
+        <x>696</x>
+        <y>395</y>
+        <width>328</width>
+        <height>45</height>
        </rect>
       </property>
       <property name="text">
@@ -100,10 +100,10 @@
      <widget class="QLineEdit" name="edtUsername">
       <property name="geometry">
        <rect>
-        <x>440</x>
-        <y>120</y>
-        <width>220</width>
-        <height>30</height>
+        <x>696</x>
+        <y>177</y>
+        <width>328</width>
+        <height>43</height>
        </rect>
       </property>
       <property name="font">
@@ -115,10 +115,10 @@
      <widget class="QPushButton" name="btnSignIn">
       <property name="geometry">
        <rect>
-        <x>400</x>
-        <y>220</y>
-        <width>220</width>
-        <height>30</height>
+        <x>696</x>
+        <y>336</y>
+        <width>328</width>
+        <height>45</height>
        </rect>
       </property>
       <property name="text">
@@ -134,22 +134,22 @@
       <property name="geometry">
        <rect>
         <x>20</x>
-        <y>290</y>
-        <width>150</width>
-        <height>30</height>
+        <y>166</y>
+        <width>160</width>
+        <height>41</height>
        </rect>
       </property>
       <property name="text">
-       <string>2 vs 2</string>
+       <string>Team Match  2v2</string>
       </property>
      </widget>
      <widget class="QPushButton" name="btnSignOut">
       <property name="geometry">
        <rect>
         <x>20</x>
-        <y>350</y>
-        <width>150</width>
-        <height>30</height>
+        <y>456</y>
+        <width>160</width>
+        <height>41</height>
        </rect>
       </property>
       <property name="text">
@@ -159,10 +159,10 @@
      <widget class="QPushButton" name="btnGetUsers">
       <property name="geometry">
        <rect>
-        <x>20</x>
-        <y>50</y>
-        <width>150</width>
-        <height>30</height>
+        <x>606</x>
+        <y>17</y>
+        <width>98</width>
+        <height>33</height>
        </rect>
       </property>
       <property name="text">
@@ -172,10 +172,10 @@
      <widget class="QListWidget" name="listWidget">
       <property name="geometry">
        <rect>
-        <x>190</x>
-        <y>10</y>
-        <width>500</width>
-        <height>500</height>
+        <x>200</x>
+        <y>62</y>
+        <width>504</width>
+        <height>435</height>
        </rect>
       </property>
       <property name="horizontalScrollBarPolicy">
@@ -191,10 +191,10 @@
      <widget class="QLabel" name="label_5">
       <property name="geometry">
        <rect>
-        <x>710</x>
-        <y>10</y>
-        <width>370</width>
-        <height>30</height>
+        <x>727</x>
+        <y>15</y>
+        <width>260</width>
+        <height>36</height>
        </rect>
       </property>
       <property name="font">
@@ -203,11 +203,8 @@
         <bold>true</bold>
        </font>
       </property>
-      <property name="styleSheet">
-       <string notr="true">color: red;</string>
-      </property>
       <property name="text">
-       <string>History</string>
+       <string>Match history</string>
       </property>
       <property name="alignment">
        <set>Qt::AlignCenter</set>
@@ -217,18 +214,15 @@
       <property name="geometry">
        <rect>
         <x>20</x>
-        <y>10</y>
-        <width>150</width>
-        <height>30</height>
+        <y>41</y>
+        <width>160</width>
+        <height>32</height>
        </rect>
       </property>
       <property name="font">
        <font>
         <pointsize>10</pointsize>
        </font>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">color: blue;</string>
       </property>
       <property name="text">
        <string>Username</string>
@@ -246,10 +240,10 @@
      <widget class="QListWidget" name="listWidgetHistory">
       <property name="geometry">
        <rect>
-        <x>710</x>
-        <y>40</y>
-        <width>370</width>
-        <height>470</height>
+        <x>720</x>
+        <y>62</y>
+        <width>360</width>
+        <height>435</height>
        </rect>
       </property>
       <property name="selectionMode">
@@ -260,22 +254,22 @@
       <property name="geometry">
        <rect>
         <x>20</x>
-        <y>110</y>
-        <width>150</width>
-        <height>30</height>
+        <y>115</y>
+        <width>160</width>
+        <height>41</height>
        </rect>
       </property>
       <property name="text">
-       <string>Quick Match</string>
+       <string>Quick Match  1v1</string>
       </property>
      </widget>
      <widget class="QPushButton" name="btnShowRank">
       <property name="geometry">
        <rect>
         <x>20</x>
-        <y>170</y>
-        <width>150</width>
-        <height>30</height>
+        <y>290</y>
+        <width>160</width>
+        <height>41</height>
        </rect>
       </property>
       <property name="text">
@@ -286,9 +280,9 @@
       <property name="geometry">
        <rect>
         <x>20</x>
-        <y>230</y>
-        <width>150</width>
-        <height>30</height>
+        <y>217</y>
+        <width>160</width>
+        <height>41</height>
        </rect>
       </property>
       <property name="text">
@@ -332,9 +326,6 @@
         <bold>true</bold>
        </font>
       </property>
-      <property name="styleSheet">
-       <string notr="true">color: green;</string>
-      </property>
       <property name="text">
        <string>Your board</string>
       </property>
@@ -357,9 +348,6 @@
         <bold>true</bold>
        </font>
       </property>
-      <property name="styleSheet">
-       <string notr="true">color: red;</string>
-      </property>
       <property name="text">
        <string>Enemy board</string>
       </property>
@@ -381,9 +369,6 @@
         <pointsize>11</pointsize>
        </font>
       </property>
-      <property name="styleSheet">
-       <string notr="true">color: blue;</string>
-      </property>
       <property name="text">
        <string>Status</string>
       </property>
@@ -401,7 +386,7 @@
        </rect>
       </property>
       <property name="text">
-       <string>OK</string>
+       <string>Ready</string>
       </property>
      </widget>
      <widget class="QLabel" name="txtMe">
@@ -417,9 +402,6 @@
        <font>
         <pointsize>10</pointsize>
        </font>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">color: green;</string>
       </property>
       <property name="text">
        <string>TextLabel</string>
@@ -441,9 +423,6 @@
        <font>
         <pointsize>10</pointsize>
        </font>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">color: red;</string>
       </property>
       <property name="text">
        <string>TextLabel</string>
@@ -521,9 +500,6 @@
         <pointsize>10</pointsize>
        </font>
       </property>
-      <property name="styleSheet">
-       <string notr="true">color: green;</string>
-      </property>
       <property name="text">
        <string>Player1's board</string>
       </property>
@@ -544,9 +520,6 @@
        <font>
         <pointsize>10</pointsize>
        </font>
-      </property>
-      <property name="styleSheet">
-       <string notr="true">color: red;</string>
       </property>
       <property name="text">
        <string>Player2's board</string>
@@ -623,9 +596,6 @@
         <pointsize>11</pointsize>
        </font>
       </property>
-      <property name="styleSheet">
-       <string notr="true">color: blue;</string>
-      </property>
       <property name="text">
        <string>Replay status</string>
       </property>
@@ -642,6 +612,10 @@
   <tabstop>edtPassword</tabstop>
   <tabstop>btnSignIn</tabstop>
   <tabstop>btnSignUp</tabstop>
+  <tabstop>btnQuickMatch</tabstop>
+  <tabstop>btnTeamMatch</tabstop>
+  <tabstop>btnPlayWithBot</tabstop>
+  <tabstop>btnShowRank</tabstop>
   <tabstop>btnSignOut</tabstop>
   <tabstop>btnGetUsers</tabstop>
  </tabstops>

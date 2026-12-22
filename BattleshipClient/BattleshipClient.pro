@@ -4,12 +4,12 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++11
 
-SOURCES += botdialog.cpp
-HEADERS += botdialog.h
-
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
+
+SOURCES += theme.cpp botdialog.cpp account.cpp connection.cpp lobby.cpp duel_view.cpp history.cpp
+HEADERS += theme.h botdialog.h teamdialog.h
 
 SOURCES += \
     blast.cpp \
@@ -33,7 +33,7 @@ HEADERS += \
     mainwindow.h \
     replaymanager.h \
     ship.h \
-    utils.h
+    ../common/protocol.h
 
 FORMS += \
     itemhistory.ui \

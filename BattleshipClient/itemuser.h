@@ -3,25 +3,27 @@
 
 #include <QWidget>
 
-#include "utils.h"
+#include "../common/protocol.h"
 
-namespace Ui { class ItemUser; }
+namespace Ui {
+class ItemUser;
+}
 
 class ItemUser : public QWidget {
     Q_OBJECT
 
-public:
-    explicit ItemUser(QWidget* parent = nullptr);
+  public:
+    explicit ItemUser(QWidget *parent = nullptr);
     ~ItemUser();
 
-    void setData(const User& user);
+    void setData(const User &user);
     User getData() const;
 
-signals:
+  signals:
     void onChallengeClick(User user);
 
-private:
-    Ui::ItemUser* ui;
+  private:
+    Ui::ItemUser *ui;
 
     User user;
 };

@@ -4,28 +4,30 @@
 #include <QWidget>
 #include <QListWidgetItem>
 
-#include "utils.h"
+#include "../common/protocol.h"
 
-namespace Ui { class ItemHistory; }
+namespace Ui {
+class ItemHistory;
+}
 
 class ItemHistory : public QWidget {
     Q_OBJECT
 
-public:
-    explicit ItemHistory(QWidget* parent = nullptr);
+  public:
+    explicit ItemHistory(QWidget *parent = nullptr);
     ~ItemHistory();
 
-    void setData(QListWidgetItem& item, const User& current, const Match& match);
+    void setData(QListWidgetItem &item, const User &current, const Match &match);
     Match getData() const;
 
-protected:
-    void mouseDoubleClickEvent(QMouseEvent* event);
+  protected:
+    void mouseDoubleClickEvent(QMouseEvent *event);
 
-signals:
+  signals:
     void onClick(Match match);
 
-private:
-    Ui::ItemHistory* ui;
+  private:
+    Ui::ItemHistory *ui;
 
     Match match;
     User current;

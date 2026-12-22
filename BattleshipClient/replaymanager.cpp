@@ -9,9 +9,7 @@ ReplayManager::ReplayManager() {
     timer->start(20);
 }
 
-ReplayManager::~ReplayManager() {
-
-}
+ReplayManager::~ReplayManager() {}
 
 void ReplayManager::init(Match match, QList<Move> moves) {
     this->match = match;
@@ -39,13 +37,18 @@ void ReplayManager::next() {
     count = 30;
     shotAnimation->blastframe = 0;
     shotAnimation->incre = true;
-    shotAnimation->setPos(moves[current].col * RECT_SIZE + (RECT_SIZE / 2), moves[current].row * RECT_SIZE + (RECT_SIZE / 2));
+    shotAnimation->setPos(moves[current].col * RECT_SIZE + (RECT_SIZE / 2),
+                          moves[current].row * RECT_SIZE + (RECT_SIZE / 2));
     if (moves[current].player == 0) {
         player2Scene->addItem(shotAnimation);
-        emit onSetStatus(QString(match.player1.username) + "'s shot on (" + QString::number(moves[current].row) + ", " + QString::number(moves[current].col) + ")");
+        emit onSetStatus(QString(match.player1.username) + "'s shot on (" +
+                         QString::number(moves[current].row) + ", " +
+                         QString::number(moves[current].col) + ")");
     } else {
         player1Scene->addItem(shotAnimation);
-        emit onSetStatus(QString(match.player2.username) + "'s shot on (" + QString::number(moves[current].row) + ", " + QString::number(moves[current].col) + ")");
+        emit onSetStatus(QString(match.player2.username) + "'s shot on (" +
+                         QString::number(moves[current].row) + ", " +
+                         QString::number(moves[current].col) + ")");
     }
 }
 
@@ -75,9 +78,13 @@ void ReplayManager::prev() {
 
     if (current > -1) {
         if (moves[current].player == 0) {
-            emit onSetStatus(QString(match.player1.username) + "'s shot on (" + QString::number(moves[current].row) + ", " + QString::number(moves[current].col) + ")");
+            emit onSetStatus(QString(match.player1.username) + "'s shot on (" +
+                             QString::number(moves[current].row) + ", " +
+                             QString::number(moves[current].col) + ")");
         } else {
-            emit onSetStatus(QString(match.player2.username) + "'s shot on (" + QString::number(moves[current].row) + ", " + QString::number(moves[current].col) + ")");
+            emit onSetStatus(QString(match.player2.username) + "'s shot on (" +
+                             QString::number(moves[current].row) + ", " +
+                             QString::number(moves[current].col) + ")");
         }
     } else {
         emit onSetStatus("Ready!!!");

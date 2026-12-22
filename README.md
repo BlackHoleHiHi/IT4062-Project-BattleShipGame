@@ -2,6 +2,36 @@
 
 Trò chơi hai người qua TCP với giao diện Qt Widgets. Mỗi người xếp 5 tàu trên bàn 12 × 12, sau đó hai bên lần lượt chọn ô trên bàn đối thủ. Server quản lý trận đấu, cập nhật Elo và lưu các lượt chơi để xem lại.
 
+## Cách đọc mã nguồn
+
+Bắt đầu từ [giao thức TCP](common/protocol.h), sau đó chọn một thao tác trong bảng để theo dõi từ giao diện đến server và ngược lại.
+
+| Thao tác | Client Qt | Server |
+|---|---|---|
+| Kết nối, nhận bản tin | [connection.cpp](BattleshipClient/connection.cpp) | [battleship.cpp](BattleshipServer/battleship.cpp), [dispatch.cpp](BattleshipServer/dispatch.cpp) |
+| Đăng ký, đăng nhập | [account.cpp](BattleshipClient/account.cpp) | [accounts.cpp](BattleshipServer/accounts.cpp) |
+| Thách đấu, tìm trận | [lobby.cpp](BattleshipClient/lobby.cpp) | [matchmaking.cpp](BattleshipServer/matchmaking.cpp) |
+| Xếp tàu, bắn 1v1 | [duel_view.cpp](BattleshipClient/duel_view.cpp), [gamemanager.cpp](BattleshipClient/gamemanager.cpp) | [duel.cpp](BattleshipServer/duel.cpp) |
+| Chat và bảng xếp hạng | [duel_view.cpp](BattleshipClient/duel_view.cpp), [lobby.cpp](BattleshipClient/lobby.cpp) | [social.cpp](BattleshipServer/social.cpp) |
+| Kết quả, Elo, lịch sử | [history.cpp](BattleshipClient/history.cpp), [replaymanager.cpp](BattleshipClient/replaymanager.cpp) | [match_result.cpp](BattleshipServer/match_result.cpp), [database.cpp](BattleshipServer/database.cpp) |
+| Ghép đội và bắn 2v2 | [teamdialog.h](BattleshipClient/teamdialog.h) | [teams.cpp](BattleshipServer/teams.cpp) |
+| Luyện tập với bot | [botdialog.cpp](BattleshipClient/botdialog.cpp) | Xử lý tại client sau đăng nhập, không tính Elo |
+
+### Theo dõi một phát bắn 1v1
+
+1. Người chơi nhấp ô địch. `GameManager::onCellClicked` phát tín hiệu `onShot`. Hàm `MainWindow::shot` tạo `REQUEST_SHOT` và gọi `sendRequest`.
+2. Khi `select` báo có dữ liệu, `readClient` gom đủ một `Request` cho socket đó rồi gọi `dispatchRequest`.
+3. `handleShot` kiểm tra lượt và tọa độ, cập nhật bàn cờ, gửi kết quả cho hai người rồi kiểm tra thắng thua. Bắn trúng được giữ lượt, bắn trượt thì đổi lượt.
+4. `MainWindow::onReadyRead` tách từng phản hồi theo độ dài. `handleResponse` chuyển kết quả đến `MainWindow::handleShot`. Sau hiệu ứng bắn, `GameManager::advance` cập nhật ô và thông báo lượt.
+
+Ở chế độ 2v2, tìm `fireTeam` và `TeamRoom::publish` để xem cách server kiểm tra người bắn và ẩn tàu đối phương trước khi gửi trạng thái cho bốn client.
+
+### Build và kiểm thử sau khi sửa mã
+
+Giữ thư mục `common` cạnh hai thư mục client và server. Khi sửa giao thức, build lại cả hai phía. Server dùng nhiều tệp C++ nên hãy dùng Makefile. Với client, chạy lại qmake sau khi thêm hoặc chuyển tệp.
+
+Dừng server đang dùng cổng 7200 rồi chạy `make -C BattleshipServer test` từ thư mục gốc. Mỗi bài dùng một database tạm. [test_duel.cpp](BattleshipServer/test_duel.cpp) kiểm tra hai lần bắn trúng rồi trượt ở cả hai phía. [test_team.cpp](BattleshipServer/test_team.cpp) kiểm tra ghép đội, lượt bắn, kết quả và mất kết nối. Hai bài TCP này không mở giao diện Qt.
+
 ## Quick Match 2v2
 
 Start one server and four clients. Sign in with four different accounts and
@@ -57,7 +87,7 @@ make -j2
 ./BattleshipClient
 ```
 
-Client mặc định kết nối tới `localhost:7200`. Nếu kết nối bị từ chối, kiểm tra server ở terminal 1 rồi mở lại client. Địa chỉ kết nối nằm trong [mainwindow.cpp](BattleshipClient/mainwindow.cpp), cổng lắng nghe nằm trong [battleship.cpp](BattleshipServer/battleship.cpp).
+Client mặc định kết nối tới `localhost:7200`. Nếu kết nối bị từ chối, kiểm tra server ở terminal 1 rồi mở lại client. Địa chỉ kết nối nằm trong [connection.cpp](BattleshipClient/connection.cpp), cổng lắng nghe nằm trong [protocol.h](common/protocol.h).
 
 ## Chơi thử và xem lại trận
 

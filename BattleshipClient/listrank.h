@@ -7,15 +7,14 @@ namespace Ui {
 class listrank;
 }
 
-class listrank : public QMainWindow
-{
+class listrank : public QMainWindow {
     Q_OBJECT
 
-public:
+  public:
     explicit listrank(QWidget *parent = nullptr);
     ~listrank();
 
-private:
+  private:
     Ui::listrank *ui;
 };
 

@@ -6,28 +6,28 @@
 #include <QGraphicsScene>
 #include <QGraphicsItem>
 
-#include "utils.h"
+#include "../common/protocol.h"
 
 class BoardCell : public QObject, public QGraphicsItem {
     Q_OBJECT
 
-public:
-    explicit BoardCell(QGraphicsScene* mscene, int r, int c, int size);
+  public:
+    explicit BoardCell(QGraphicsScene *mscene, int r, int c, int size);
 
     QRectF boundingRect() const;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*);
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
 
     void onReceiveShot(CellType t);
 
-    QGraphicsScene* scene;
+    QGraphicsScene *scene;
     int r, c, size;
     CellType type;
 
-protected:
-    void mousePressEvent(QGraphicsSceneMouseEvent* event);
-    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event);
+  protected:
+    void mousePressEvent(QGraphicsSceneMouseEvent *event);
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent *event);
 
-signals:
+  signals:
     void clicked(int r, int c);
 };
 

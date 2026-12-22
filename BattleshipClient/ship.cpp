@@ -7,7 +7,7 @@ int Ship::y_array[] = {0, 0, 0, 0, 0};
 int Ship::size_array[] = {2, 3, 3, 4, 5};
 bool Ship::orientation_array[] = {0, 0, 0, 0, 0};
 
-Ship::Ship(QGraphicsScene* mscene, int id) {
+Ship::Ship(QGraphicsScene *mscene, int id) {
     this->scene = mscene;
     this->id = id;
     size = size_array[id];
@@ -46,7 +46,7 @@ void Ship::reOrientShip() {
 }
 
 QRectF Ship::boundingRect() const {
-    switch(size) {
+    switch (size) {
     case 2:
         return QRectF(0, 0, GameManager::RECT_SIZE, GameManager::RECT_SIZE * 2);
 
@@ -63,34 +63,32 @@ QRectF Ship::boundingRect() const {
     return QRectF();
 }
 
-void Ship::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) {
-    QRectF rec = boundingRect();
-    QBrush brush(Qt::blue);
-
-    if(pressed) {
-        brush.setColor(Qt::red);
-    } else {
-        brush.setColor(Qt::green);
-    }
-
-    painter->fillRect(rec, brush);
-    painter->drawRect(rec);
+void Ship::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    const QRectF hull = boundingRect().adjusted(3, 2, -3, -2);
+    painter->setPen(QPen(QColor("#88edde"), 1));
+    painter->setBrush(QColor(pressed ? "#21647a" : "#147877"));
+    painter->drawRoundedRect(hull, 11, 11);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(QColor("#70d5c9"));
+    for (int i = 0; i < size; ++i)
+        painter->drawEllipse(QPointF(15, 15 + i * GameManager::RECT_SIZE), 5, 5);
+    painter->restore();
 }
 
-void Ship::mousePressEvent(QGraphicsSceneMouseEvent* event) {
+void Ship::mousePressEvent(QGraphicsSceneMouseEvent *event) {
     pressed = true;
     update();
     QGraphicsItem::mousePressEvent(event);
 }
 
-
-void Ship::mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) {
+void Ship::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event) {
     reOrientShip();
     QGraphicsItem::mouseDoubleClickEvent(event);
 }
 
-
-void Ship::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
+void Ship::mouseReleaseEvent(QGraphicsSceneMouseEvent *event) {
     pressed = false;
 
     QPointF xandy;
@@ -127,7 +125,7 @@ void Ship::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
             x = (GameManager::RECT_SIZE * BOARD_SIZE) - GameManager::RECT_SIZE;
         }
 
-        if (y > ((GameManager::RECT_SIZE * BOARD_SIZE)  - (GameManager::RECT_SIZE * size))) {
+        if (y > ((GameManager::RECT_SIZE * BOARD_SIZE) - (GameManager::RECT_SIZE * size))) {
             y = (GameManager::RECT_SIZE * BOARD_SIZE) - (GameManager::RECT_SIZE * size);
         }
     } else {
@@ -147,11 +145,6 @@ void Ship::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
     setX(x);
     setY(y);
 
-    bool pass = false;
-    while(pass == false) {
-        pass = true;
-    }
-
     x_array[id] = this->pos().x();
     y_array[id] = this->pos().y();
 
@@ -160,8 +153,7 @@ void Ship::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
     emit onShipPlaced();
 }
 
-
-void Ship::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
+void Ship::mouseMoveEvent(QGraphicsSceneMouseEvent *event) {
     x_array[id] = this->pos().x();
     y_array[id] = this->pos().y();
     update();

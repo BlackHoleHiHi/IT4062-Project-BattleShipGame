@@ -6,15 +6,15 @@
 #include <QGraphicsScene>
 
 class Blast : public QGraphicsItem {
-public:
+  public:
     Blast(qreal x, qreal y);
     QRectF boundingRect() const;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*);
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
     void advance();
     short int blastframe;
     bool incre;
 
-protected:
+  protected:
     void advance(int phase);
 };
 

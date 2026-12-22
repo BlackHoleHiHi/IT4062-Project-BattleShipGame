@@ -1,19 +1,15 @@
 #include "itemhistory.h"
 #include "ui_itemhistory.h"
 
-ItemHistory::ItemHistory(QWidget* parent) : QWidget(parent), ui(new Ui::ItemHistory) {
+ItemHistory::ItemHistory(QWidget *parent) : QWidget(parent), ui(new Ui::ItemHistory) {
     ui->setupUi(this);
 }
 
-ItemHistory::~ItemHistory() {
-    delete ui;
-}
+ItemHistory::~ItemHistory() { delete ui; }
 
-void ItemHistory::mouseDoubleClickEvent(QMouseEvent* event) {
-    emit onClick(match);
-}
+void ItemHistory::mouseDoubleClickEvent(QMouseEvent *event) { emit onClick(match); }
 
-void ItemHistory::setData(QListWidgetItem& item, const User& current, const Match& match) {
+void ItemHistory::setData(QListWidgetItem &item, const User &current, const Match &match) {
     this->current = current;
     this->match = match;
 
@@ -44,6 +40,4 @@ void ItemHistory::setData(QListWidgetItem& item, const User& current, const Matc
     }
 }
 
-Match ItemHistory::getData() const {
-    return this->match;
-}
+Match ItemHistory::getData() const { return this->match; }

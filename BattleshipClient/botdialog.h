@@ -2,7 +2,7 @@
 #include <QDialog>
 #include <QTimer>
 #include <array>
-#include "utils.h"
+#include "../common/protocol.h"
 
 class BoardCell;
 class QLabel;
@@ -11,17 +11,19 @@ class QGraphicsScene;
 class QGraphicsView;
 
 class BotDialog : public QDialog {
-public:
+  public:
     explicit BotDialog(QWidget *parent);
-private:
+
+  private:
     enum Phase { Placing, Player, Bot, Finished } phase = Placing;
+
     static constexpr int cells = BOARD_SIZE * BOARD_SIZE;
     QGraphicsScene *home, *target;
     QGraphicsView *enemyView;
     QLabel *status;
     QPushButton *start;
     QTimer delay;
-    std::array<BoardCell*, cells> mine, enemy;
+    std::array<BoardCell *, cells> mine, enemy;
     std::array<bool, cells> fleet{};
     int remaining, botRemaining;
 
